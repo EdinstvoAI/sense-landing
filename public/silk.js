@@ -1,4 +1,4 @@
-// Edinstvo Sense WebGL2 Silk Pill Shader — domain-warped coral/rose/cobalt silk with interactive pointer light
+// Edinstvo Sense WebGL2 Organic Entity Shader — soft breathing watercolor/silk entity (non-metallic)
 const VERT = `#version 300 es
 in vec2 aPos;
 out vec2 vUv;
@@ -13,12 +13,11 @@ in vec2 vUv;
 out vec4 outColor;
 
 uniform vec2 uSize;
-uniform float uRadius;
 uniform float uTime;
 uniform vec2 uPointer;
 uniform float uHover;
 
-float sdRoundRect(vec2 p, vec2 b, float r) {
+float sdCapsule(vec2 p, vec2 b, float r) {
   vec2 q = abs(p) - b + r;
   return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
 }
@@ -54,52 +53,57 @@ float fbm(vec2 p) {
 
 void main() {
   vec2 uv = vec2(vUv.x, 1.0 - vUv.y);
-  vec2 px = (uv - 0.5) * uSize;
-  float d = sdRoundRect(px, uSize * 0.5, uRadius);
-  float mask = 1.0 - smoothstep(-0.7, 0.7, d);
-  if (mask <= 0.001) discard;
+  vec2 pad = vec2(8.0);
+  vec2 fullSize = uSize + pad;
+  vec2 px = (uv - 0.5) * fullSize;
+  float r = uSize.y * 0.5;
 
-  float t = uTime * 0.55;
-  vec2 aspect = vec2(uSize.x / max(1.0, uSize.y), 1.0);
-  vec2 p = (uv - 0.5) * aspect * 1.45;
-
-  // Domain-warped silk folds (Sense foundation aesthetic)
-  vec2 q = vec2(
-    fbm(p + vec2(t * 0.24, -t * 0.16)),
-    fbm(p + vec2(4.1, 1.9) + vec2(-t * 0.18, t * 0.21))
+  // Organic breathing contour displacement (subtle living silhouette)
+  float t = uTime * 0.62;
+  float angle = atan(px.y, px.x);
+  float organicEdge = (1.1 + 0.7 * uHover) * (
+    0.6 * sin(angle * 3.0 + t * 1.4) +
+    0.4 * sin(angle * 5.0 - t * 1.1)
   );
-  vec2 r = p + (q - 0.5) * 1.25;
-  float ridge = fbm(r * 1.55 + vec2(t * 0.12, -t * 0.09));
-  float fold = 0.5 + 0.5 * sin(r.x * 2.6 + r.y * 3.4 + ridge * 4.4);
-  float silk = smoothstep(0.14, 0.90, mix(ridge, fold, 0.55));
+  float d = sdCapsule(px, uSize * 0.5, r) + organicEdge;
 
-  // Sense palette: signature coral #FF5454 -> deep rose -> cobalt indigo silk
-  vec3 coral = vec3(1.00, 0.33, 0.33);
-  vec3 rose = vec3(0.88, 0.24, 0.44);
-  vec3 cobalt = vec3(0.20, 0.40, 0.92);
-  vec3 pearl = vec3(1.00, 0.91, 0.93);
+  // Soft watercolor edge + subtle ethereal aura
+  float bodyMask = 1.0 - smoothstep(-1.4, 1.2, d);
+  float aura = exp(-max(d, 0.0) * 0.52) * (0.28 + 0.14 * uHover);
+  float alpha = clamp(max(bodyMask, aura), 0.0, 1.0);
+  if (alpha <= 0.002) discard;
 
-  float flowMix = clamp(uv.x * 0.65 + (q.x - 0.5) * 0.65 + 0.15 * sin(t * 0.7), 0.0, 1.0);
-  vec3 base = mix(coral, rose, smoothstep(0.0, 0.55, flowMix));
-  base = mix(base, cobalt, smoothstep(0.45, 1.0, flowMix));
+  // Multi-layer domain-warped silk flow inside the living entity
+  vec2 aspect = vec2(uSize.x / max(1.0, uSize.y), 1.0);
+  vec2 p = (uv - 0.5) * aspect * 1.35;
+  vec2 q = vec2(
+    fbm(p + vec2(t * 0.22, -t * 0.15)),
+    fbm(p + vec2(3.7, 1.4) + vec2(-t * 0.16, t * 0.19))
+  );
+  vec2 warped = p + (q - 0.5) * 1.35;
+  float veil = fbm(warped * 1.45 + vec2(t * 0.10, -t * 0.08));
 
-  vec3 col = mix(base * 0.82, mix(base, pearl, 0.38), silk);
+  // Sense organic palette: deep cobalt -> watercolor teal -> coral rose #FF5454
+  vec3 cobalt = vec3(0.16, 0.34, 0.86);
+  vec3 teal = vec3(0.24, 0.64, 0.72);
+  vec3 coral = vec3(0.98, 0.34, 0.42);
+  vec3 mist = vec3(0.96, 0.94, 0.99);
 
-  // Subtle top bevel & pearlescent silk sheen
-  float topBevel = exp(-max(uv.y, 0.0) * 7.5);
-  col += pearl * topBevel * 0.22;
+  float flow = clamp(uv.x * 0.55 + (q.x - 0.5) * 0.75 + 0.15 * sin(t * 0.5), 0.0, 1.0);
+  vec3 pigment = mix(coral, cobalt, smoothstep(0.15, 0.85, flow));
+  pigment = mix(pigment, teal, smoothstep(0.55, 0.95, q.y) * 0.45);
+  vec3 col = mix(pigment * 0.86, mix(pigment, mist, 0.42), smoothstep(0.22, 0.86, veil));
 
-  // Interactive cursor specular glow
+  // Soft living luminescence toward pointer (no metallic specular)
   vec2 delta = (uv - uPointer) * aspect;
-  float dist = length(delta);
-  float spot = exp(-dist * dist * (1.8 - uHover * 0.45));
-  col += mix(coral, pearl, 0.72) * spot * (0.28 + 0.26 * uHover);
+  float glow = exp(-dot(delta, delta) * (1.4 - 0.35 * uHover));
+  col = mix(col, mix(coral, mist, 0.55), glow * (0.24 + 0.20 * uHover));
 
-  // Crisp inner silk hairline
-  float rim = smoothstep(-2.4, -0.35, d);
-  col += mix(pearl, vec3(0.74, 0.84, 1.0), uv.x) * rim * (0.34 + 0.18 * uHover);
+  // Delicate stippled grain
+  float grain = (hash21(gl_FragCoord.xy + fract(uTime) * 7.0) - 0.5) * 0.025;
+  col = clamp(col + grain, 0.0, 1.0);
 
-  outColor = vec4(clamp(col, 0.0, 1.0) * mask, mask);
+  outColor = vec4(col * alpha, alpha);
 }`;
 
 export function attachSenseSilk(target, options = {}) {
@@ -159,28 +163,25 @@ export function attachSenseSilk(target, options = {}) {
   gl.useProgram(prog);
 
   const uSize = gl.getUniformLocation(prog, "uSize");
-  const uRadius = gl.getUniformLocation(prog, "uRadius");
   const uTime = gl.getUniformLocation(prog, "uTime");
   const uPointer = gl.getUniformLocation(prog, "uPointer");
   const uHover = gl.getUniformLocation(prog, "uHover");
 
-  let w = 0, h = 0, radius = 12;
+  let w = 0, h = 0;
   const resize = () => {
     const rect = target.getBoundingClientRect();
     const dpr = Math.min(2, devicePixelRatio || 1);
     w = Math.max(1, rect.width);
     h = Math.max(1, rect.height);
-    const br = parseFloat(getComputedStyle(target).borderTopLeftRadius) || 12;
-    radius = Math.min(br, h * 0.5);
-    const cw = Math.round(w * dpr);
-    const ch = Math.round(h * dpr);
+    const cw = Math.round((w + 8) * dpr);
+    const ch = Math.round((h + 8) * dpr);
     if (canvas.width !== cw || canvas.height !== ch) {
       canvas.width = cw;
       canvas.height = ch;
     }
   };
 
-  let px = 0.72, py = 0.5, tx = 0.72, ty = 0.5;
+  let px = 0.65, py = 0.5, tx = 0.65, ty = 0.5;
   let hover = 0, targetHover = 0;
   let rafId = 0;
   const start = performance.now();
@@ -191,7 +192,6 @@ export function attachSenseSilk(target, options = {}) {
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.uniform2f(uSize, w, h);
-    gl.uniform1f(uRadius, radius);
     gl.uniform1f(uTime, elapsedSec);
     gl.uniform2f(uPointer, px, py);
     gl.uniform1f(uHover, hover);
@@ -201,9 +201,9 @@ export function attachSenseSilk(target, options = {}) {
   const loop = (now) => {
     rafId = 0;
     if (!target.isConnected) return;
-    px += (tx - px) * 0.14;
-    py += (ty - py) * 0.14;
-    hover += (targetHover - hover) * 0.12;
+    px += (tx - px) * 0.12;
+    py += (ty - py) * 0.12;
+    hover += (targetHover - hover) * 0.1;
     halo.style.setProperty("--hx", `${(px * 100).toFixed(1)}%`);
     halo.style.setProperty("--hy", `${(py * 100).toFixed(1)}%`);
     renderAt((now - start) * 0.001);
@@ -218,31 +218,23 @@ export function attachSenseSilk(target, options = {}) {
     if (!rafId && !reduced) rafId = requestAnimationFrame(loop);
   };
 
-  target.addEventListener("pointerenter", () => {
-    targetHover = 1;
-    startLoop();
-  });
+  target.addEventListener("pointerenter", () => { targetHover = 1; startLoop(); });
   target.addEventListener("pointermove", (e) => {
     const r = target.getBoundingClientRect();
     tx = Math.max(0, Math.min(1, (e.clientX - r.left) / Math.max(1, r.width)));
     ty = Math.max(0, Math.min(1, (e.clientY - r.top) / Math.max(1, r.height)));
     startLoop();
   });
-  target.addEventListener("pointerleave", () => {
-    targetHover = 0;
-    tx = 0.72;
-    ty = 0.5;
-    startLoop();
-  });
+  target.addEventListener("pointerleave", () => { targetHover = 0; tx = 0.65; ty = 0.5; startLoop(); });
 
   new ResizeObserver(() => {
     resize();
-    if (reduced || (idleStatic && !rafId)) renderAt(0);
+    if (reduced || (idleStatic && !rafId)) renderAt(0.6);
   }).observe(target);
 
   resize();
   if (reduced || idleStatic) {
-    renderAt(0.4);
+    renderAt(0.6);
   } else {
     startLoop();
   }

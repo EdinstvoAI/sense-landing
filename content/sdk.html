@@ -1,23 +1,21 @@
-<p><code>packages/sdk</code> exposes the public host-application contract via <code>createPublicEngine</code>. It hides internal runtime, shader and synchronization details behind a strict, type-safe facade.</p>
+<p><code>packages/sdk</code> exposes the public host-application facade via <code>createPublicEngine</code> and re-exports the <code>SceneV1</code> contract.</p>
 
-<h2 data-since="0.1.0">Creating an engine instance</h2>
-<pre><code class="language-ts">import { createPublicEngine } from "@edinstvo/sense-sdk";
+<h2 data-since="0.1.0">Public engine facade</h2>
+<pre><code class="language-ts">import {
+  createPublicEngine,
+  createLoadDiagnostics,
+  SDK_LIMITS,
+} from "./packages/sdk/src/index.js";
 
 const engine = createPublicEngine({
-  targetFps: 60,
-  limits: {
-    baseAtomicMs: 500,
-    graceExtensionMs: 500,
-  },
-});
-
-await engine.init();
-await engine.start();
-engine.setSemanticState({ energy: 0.65, warmth: 0.8 });</code></pre>
+  graphics: graphicsBackend,
+  audio: audioBackend,
+  profiles: profileRegistry,
+});</code></pre>
 
 <h2 data-since="0.1.0">Cross-realm validation &amp; LoadDiagnostics</h2>
 <ul>
-  <li><strong>Safe input normalization:</strong> rejects prototype-polluted objects, non-finite numbers, out-of-range parameters and cross-realm anomalies without throwing uncaught exceptions.</li>
-  <li><strong>Dynamic operational limits:</strong> adapts atomic operation deadlines to live system load (<code>LoadDiagnostics</code>) while keeping hard upper bounds intact.</li>
-  <li><strong>Post-quantum cryptography (ADR-0003):</strong> no classical non-PQC cryptographic primitives are permitted in SDK signatures, tokens or storage layers.</li>
+  <li><strong><code>normalizeUntrustedRecord</code> &amp; <code>isPlainRecord</code>:</strong> rejects prototype-polluted objects, non-finite numbers, out-of-range parameters and cross-realm anomalies without uncaught exceptions.</li>
+  <li><strong><code>createLoadDiagnostics</code>:</strong> adapts atomic operation deadlines (<code>500 ms + 500 ms</code> grace extensions) to live system load while preserving hard upper bounds in <code>SDK_LIMITS</code>.</li>
+  <li><strong>Post-quantum cryptography (ADR-0003):</strong> classical non-PQC cryptographic primitives are prohibited; any future signing or key exchange uses NIST PQC (<code>ML-KEM</code>, <code>ML-DSA</code>, <code>SLH-DSA</code>).</li>
 </ul>

@@ -42,7 +42,7 @@ if (iconEl) {
     const t = now * 0.0014;
 
     ctx.clearRect(0, 0, 256, 256);
-    ctx.fillStyle = "#ffffff";
+    ctx.fillStyle = "#f9f9f9";
     ctx.fillRect(0, 0, 256, 256);
 
     for (const ring of rings) {
@@ -91,7 +91,7 @@ document.addEventListener("click", (e) => {
     return;
   }
 
-  const langLink = e.target.closest(".rs-lang");
+  const langLink = e.target.closest("a[data-lang-switch]");
   if (langLink && e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
     e.preventDefault();
     switchLanguageSmoothly(langLink.href, "landing", langLink);
@@ -106,7 +106,6 @@ document.addEventListener("click", (e) => {
     toggleThemeWithWave(themeBtn, () => {
       root.dataset.theme = next;
       root.dataset.mode = next;
-      try { localStorage.setItem("theme", next); } catch {}
     });
   }
 });

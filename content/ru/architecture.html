@@ -1,23 +1,24 @@
-<!-- lead: Строгие границы пакетов, AST-проверка зависимостей и полная изоляция ядра от UI-фреймворков. -->
-<p>Edinstvo Sense отделяет независимый аудиовизуальный движок (<strong>Sense Engine</strong>) от хост-приложений (таких как <strong>«Истина»</strong> и <strong>Sense Studio</strong>). Границы пакетов проверяются автоматически с помощью AST-анализа импортов в CI.</p>
+<!-- lead: Фактический граф зависимостей из 7 пакетов, AST-проверка границ и клиентские инварианты. -->
+<p>Edinstvo Sense отделяет независимый аудиовизуальный движок (<strong>Sense Engine</strong>) от хост-приложений. Границы между всеми 7 пакетами проверяются механически с помощью AST-анализа импортов в CI.</p>
 
-<h2>Граф зависимостей пакетов</h2>
-<pre><code class="language-text">packages/semantic   (ноль внутренних зависимостей)
+<h2>Фактический граф зависимостей</h2>
+<pre><code class="language-text">packages/core        (состояния FSM, математика таймлайна, Result, readOwnFields)
        ▲
-       ├── packages/scenes    (SceneV1, таймлайн, миграции)
-       ├── packages/runtime   (FSM, SessionGate, SyncCoordinator)
-       ├── packages/graphics  (WebGL2-бэкенд, доверенные шейдеры, качество, фоллбэк)
+       ├── packages/parameters  (11 семантических параметров, кривые variation)
+       ├── packages/scenes      (SceneV1, миграции, JSON-экспорт/импорт, evaluator)
+       ├── packages/profiles    (ProfileRegistry, матрица на 77 комбинаций, deriveSeed)
+       ├── packages/runtime     (createRuntimeLifecycle, 64/32-бит SessionGate, SyncCoordinator)
+       ├── packages/graphics    (createGraphicsBackend, TRUSTED_SHADER_CATALOG, качество, CSS-фоллбэк)
        ▼
-packages/sdk        (createPublicEngine, публичный фасад и операционные лимиты)</code></pre>
+packages/sdk         (createPublicEngine, LoadDiagnostics, SDK_LIMITS, ре-экспорт сцен)</code></pre>
 
 <h2>Архитектурные инварианты</h2>
 <ul>
-  <li><strong>Клиентское исполнение:</strong> весь синтез, шейдинг и расчёт состояния выполняются на устройстве пользователя — серверные мощности для рендера не нужны.</li>
+  <li><strong>Клиентское исполнение:</strong> весь рендер, шейдинг и расчёт состояния выполняются на устройстве пользователя — серверные мощности не требуются.</li>
   <li><strong>Независимость от фреймворков:</strong> пакеты ядра не импортируют React, Vue, Svelte или DOM-библиотеки вёрстки.</li>
-  <li><strong>Запрет недоверенных шейдеров:</strong> WebGL2-программы загружаются только из замороженного реестра <code>TRUSTED_SHADER_CATALOG</code>.</li>
-  <li><strong>Постквантовая криптография (ADR-0003):</strong> при любом использовании криптографии применяются стандарты NIST PQC (<code>ML-KEM</code>, <code>ML-DSA</code>, <code>SLH-DSA</code>) либо гибридные постквантовые схемы.</li>
+  <li><strong>Только доверенные шейдеры:</strong> WebGL2-программы компилируются исключительно из замороженного <code>TRUSTED_SHADER_CATALOG</code>.</li>
+  <li><strong>Постквантовая криптография (ADR-0003):</strong> при любом использовании криптографии применяются стандарты NIST PQC (<code>ML-KEM</code>, <code>ML-DSA</code>, <code>SLH-DSA</code>) или гибридные постквантовые схемы.</li>
 </ul>
 
 <h2>Проверка границ</h2>
 <pre><code class="language-bash">npm --prefix docs/architecture test</code></pre>
-<p>AST-верификатор отклоняет циклические импорты, запрещённые межслойные ссылки и любую утечку кода хост-приложения в пакеты ядра.</p>

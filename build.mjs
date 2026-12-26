@@ -1,5 +1,5 @@
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 
 const dist = "dist";
 const base = (process.env.BASE ?? "").replace(/\/$/, "");
@@ -13,28 +13,29 @@ const sections = [
     name: "Getting started",
     icon: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 1.5L3 9h5l-1.5 5.5L13 7H8l1.5-5.5z"/></svg>',
     items: [
-      { id: "index", title: "Introduction", lead: "Deterministic, client-side audiovisual engine for interactive WebGL2 graphics and synchronized Web Audio." },
-      { id: "installation", title: "Quick Start", lead: "Clone the monorepo, verify architecture invariants and run the TypeScript test suites." },
-      { id: "architecture", title: "Architecture", lead: "Strict package boundaries, AST dependency checks and framework-free engine isolation." },
+      { id: "index", title: "Overview", lead: "What is shipped in Edinstvo Sense v0.1.0: 7 TypeScript packages, live WebGL2 silk shader and verified contracts." },
+      { id: "installation", title: "Quick Start", lead: "Clone EdinstvoAI/sense and run architecture and package test suites." },
+      { id: "architecture", title: "Architecture", lead: "Actual 7-package dependency graph, AST boundary checks and client-side invariants." },
     ],
   },
   {
     name: "Core engine",
     icon: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6"/><circle cx="8" cy="8" r="2.2"/></svg>',
     items: [
-      { id: "semantic-model", title: "Semantic Model", since: "0.1.0", lead: "11 normalized parameters, 7 expressive profiles and the 77-combination mapping matrix." },
-      { id: "lifecycle", title: "Lifecycle & Sync", since: "0.1.0", lead: "10-state FSM, 64/32-bit atomic SessionGate, 30-minute timeline and 500 + 500 ms grace extensions." },
-      { id: "scenes", title: "Scenes & Timeline", since: "0.1.0", lead: "Versioned SceneV1 format, keyframe interpolation, v0-to-v1 migrations and reproducibility." },
-      { id: "graphics", title: "Graphics & WebGL2", since: "0.1.0", lead: "Trusted GLSL ES 3.00 silk shaders, adaptive 60/30 FPS quality, CSS fallback and context recovery." },
+      { id: "semantic-model", title: "Parameters & Profiles", since: "0.1.0", lead: "packages/parameters and packages/profiles: 11 semantic parameters, variation curves and 77-combination matrix." },
+      { id: "lifecycle", title: "Lifecycle & Sync", since: "0.1.0", lead: "packages/core and packages/runtime: 10-state FSM, 64/32-bit SessionGate and SyncCoordinator." },
+      { id: "scenes", title: "Scenes & Timeline", since: "0.1.0", lead: "packages/scenes: SceneV1 schema, migrations, JSON serialization and deterministic evaluator." },
+      { id: "graphics", title: "Graphics & WebGL2", since: "0.1.0", lead: "packages/graphics: trusted GLSL ES 3.00 silk shader, adaptive 60/30 FPS quality, CSS fallback and context recovery." },
     ],
   },
   {
     name: "Reference",
     icon: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 2.5h10v11H3z"/><path d="M5.5 6h5M5.5 8.5h5M5.5 11h3"/></svg>',
     items: [
-      { id: "sdk", title: "Public SDK", since: "0.1.0", lead: "createPublicEngine, cross-realm validation, dynamic operational limits and NIST PQC policy." },
-      { id: "roadmap", title: "Roadmap & Contributing", lead: "Upcoming audio, WebGPU and studio milestones, plus contributor and AI agent rules." },
-      { id: "changelog", title: "Changelog", since: "0.1.0", lead: "Release history and milestones for Edinstvo Sense." },
+      { id: "sdk", title: "Public SDK", since: "0.1.0", lead: "packages/sdk: createPublicEngine, cross-realm validation, LoadDiagnostics and NIST PQC policy." },
+      { id: "ai-agents", title: "For AI & LLMs", since: "0.1.0", lead: "Machine-readable documentation (llms.txt, llms-full.txt), exact exports and AI contributor rules." },
+      { id: "roadmap", title: "Roadmap & Contributing", lead: "Open milestones (#10–#13) and contribution rules." },
+      { id: "changelog", title: "Changelog", since: "0.1.0", lead: "Release history for Edinstvo Sense." },
     ],
   },
 ];
@@ -87,6 +88,7 @@ function highlightCode(source, lang) {
 
 function decorate(html, language) {
   const headings = [];
+  // Clean headings with id and optional version chip — NO trailing # anchor!
   const withIds = html.replace(/<h([23])([^>]*)>([\s\S]*?)<\/h\1>/g, (_, level, attrs, inner) => {
     const sinceMatch = attrs.match(/\bdata-since="([^"]+)"/);
     const since = sinceMatch ? sinceMatch[1] : "";
@@ -94,19 +96,13 @@ function decorate(html, language) {
     const id = slug(text);
     const chip = since ? `<span class="ver-chip" title="${language === "ru" ? `Версия ${since}` : `Version ${since}`}">${since}</span>` : "";
     if (level === "2") headings.push({ id, text, since });
-    return `<h${level} id="${id}"${attrs}><span>${inner}</span>${chip}<a class="anchor" href="#${id}" aria-label="${escapeAttr(text)}">#</a></h${level}>`;
+    return `<h${level} id="${id}"${attrs}><span>${inner}</span>${chip}</h${level}>`;
   });
   const withCode = withIds.replace(/<pre><code(?: class="language-([^"]+)")?>([\s\S]*?)<\/code><\/pre>/g, (_, lang = "", code) => {
     const raw = code.replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&").replaceAll("&quot;", '"');
     return `<div class="code"><button class="copy" type="button">${ui("Copy", language)}</button><pre><code${lang ? ` class="language-${lang}"` : ""}>${highlightCode(raw, lang)}</code></pre></div>`;
   });
   return { html: withCode, headings };
-}
-
-function pageMeta(page, language) {
-  const title = ui(page.title, language);
-  const lead = language === "ru" && page.ruLead ? page.ruLead : page.lead;
-  return { title, lead };
 }
 
 function renderDocsPage(page, index, language) {
@@ -146,6 +142,25 @@ function renderDocsPage(page, index, language) {
     next ? `<a class="next" href="${href(next.id, language)}"><span>${ui("Next", language)}</span><strong>${ui(next.title, language)}</strong></a>` : ""
   }</nav>`;
 
+  const jsonLd = JSON.stringify({
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    headline: fullTitle,
+    description: leadText,
+    inLanguage: language,
+    url: canonical,
+    version,
+    isPartOf: {
+      "@type": "SoftwareApplication",
+      name: "Edinstvo Sense",
+      softwareVersion: version,
+      applicationCategory: "DeveloperApplication",
+      operatingSystem: "Web",
+      url: siteUrl,
+      codeRepository: github,
+    },
+  });
+
   const html = `<!doctype html>
 <html lang="${language}" data-theme="dark" data-mode="dark">
 <head>
@@ -153,14 +168,26 @@ function renderDocsPage(page, index, language) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(fullTitle)}</title>
 <meta name="description" content="${escapeAttr(leadText)}">
+<meta name="robots" content="index, follow">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Edinstvo Sense">
+<meta property="og:title" content="${escapeAttr(fullTitle)}">
+<meta property="og:description" content="${escapeAttr(leadText)}">
+<meta property="og:url" content="${canonical}">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="${escapeAttr(fullTitle)}">
+<meta name="twitter:description" content="${escapeAttr(leadText)}">
 <link rel="canonical" href="${canonical}">
 <link rel="alternate" hreflang="en" href="${siteUrl}${href(page.id, "en").replace(base, "")}">
 <link rel="alternate" hreflang="ru" href="${siteUrl}${href(page.id, "ru").replace(base, "")}">
+<link rel="alternate" type="text/markdown" title="LLMs summary" href="${siteUrl}/llms.txt">
+<link rel="alternate" type="text/markdown" title="LLMs complete documentation" href="${siteUrl}/llms-full.txt">
 <link rel="icon" type="image/svg+xml" href="${base}/icon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<script>try{const t=localStorage.getItem("theme");if(t==="light"||t==="dark"){document.documentElement.dataset.theme=t;document.documentElement.dataset.mode=t;}}catch{}</script>
+<script type="application/ld+json">${jsonLd}</script>
+<script>try{const t=localStorage.getItem("docs_theme");if(t==="light"||t==="dark"){document.documentElement.dataset.theme=t;document.documentElement.dataset.mode=t;}}catch{}</script>
 <link rel="stylesheet" href="${base}/site.css">
 </head>
 <body data-home="${docsHome}" data-base="${base}">
@@ -225,6 +252,7 @@ function renderDocsPage(page, index, language) {
       <a href="${github}" target="_blank" rel="noopener">GitHub ↗</a>
       <a href="${github}/releases/tag/v${version}" target="_blank" rel="noopener">Release v${version} ↗</a>
       <a href="${base}/llms.txt">llms.txt</a>
+      <a href="${base}/llms-full.txt">llms-full.txt</a>
     </div>
   </aside>
 </div>
@@ -252,7 +280,7 @@ function renderDocsPage(page, index, language) {
     text: `${leadText} ${strip(cleanBody)}`.slice(0, 1400),
   };
 
-  return { html, searchEntry, plainText: `# ${title}\n\n${leadText}\n\n${strip(cleanBody)}\n` };
+  return { html, searchEntry, plainText: `## ${title}\nURL: ${canonical}\n\n${leadText}\n\n${strip(cleanBody)}\n` };
 }
 
 function renderLanding(language) {
@@ -263,8 +291,8 @@ function renderLanding(language) {
     ? "Edinstvo Sense — Детерминированный WebGL2 и Web Audio движок"
     : "Edinstvo Sense — Deterministic WebGL2 & Web Audio Engine";
   const description = isRu
-    ? "Независимый клиентский аудиовизуальный движок Edinstvo Sense: WebGL2 шёлковые шейдеры, 11 семантических параметров, синхронизированный Web Audio и строгий публичный SDK."
-    : "Client-side audiovisual engine for interactive WebGL2 silk shaders, 11 semantic parameters, synchronized Web Audio and a strict TypeScript SDK.";
+    ? "Независимый клиентский аудиовизуальный движок Edinstvo Sense: 7 TypeScript-пакетов, WebGL2-шейдеры шёлка, 11 семантических параметров, 64/32-битный SessionGate и строгий публичный SDK."
+    : "Client-side audiovisual engine with 7 TypeScript packages: WebGL2 silk shaders, 11 semantic parameters, 64/32-bit atomic SessionGate, SceneV1 format and a strict public SDK.";
   const installCmd = "git clone https://github.com/EdinstvoAI/sense.git";
 
   const headline = isRu
@@ -272,24 +300,38 @@ function renderLanding(language) {
     : `Deterministic <span class="rs-webgl"><img class="webgl-logo" src="${base}/webgl.svg" alt="WebGL"></span> audiovisual engine, zero frameworks.`;
 
   const lead = isRu
-    ? `<strong>Edinstvo Sense v${version}</strong> — клиентский движок для живой генеративной графики и синхронизированного звука. 11 семантических параметров, 7 профилей, строгий жизненный цикл и чистый TypeScript SDK.`
-    : `<strong>Edinstvo Sense v${version}</strong> is a client-side engine for live generative graphics and synchronized audio. 11 semantic parameters, 7 expressive profiles, atomic lifecycle sync and a strict TypeScript SDK.`;
+    ? `<strong>Edinstvo Sense v${version}</strong> — клиентский движок для живой генеративной графики и синхронизированного звука. 7 пакетов ядра, 11 семантических параметров, атомарный жизненный цикл и строгий TypeScript SDK.`
+    : `<strong>Edinstvo Sense v${version}</strong> is a client-side engine for live generative graphics and synchronized audio. 7 core packages, 11 semantic parameters, atomic lifecycle sync and a strict TypeScript SDK.`;
 
   const pillars = isRu
     ? [
-        ["Семантика", "11 нормализованных параметров (energy, warmth, depth, motion…) и 7 профилей управляют графикой и звуком из единого состояния."],
-        ["WebGL2-фундамент", "Доверенные GLSL ES 3.00 шейдеры шёлка, адаптивное качество 60/30 FPS, авто-восстановление контекста и CSS-фоллбэк."],
-        ["Атомарный цикл и SDK", "10-состояний FSM, 64/32-битный SessionGate (500 + 500 мс), формат SceneV1 и постквантовая политика NIST PQC."],
+        ["Параметры и профили", "packages/parameters и packages/profiles: 11 нормализованных параметров, кривые variation и матрица из 77 комбинаций."],
+        ["WebGL2-фундамент", "packages/graphics: доверенный GLSL ES 3.00 шейдер шёлка, адаптивные 60/30 FPS, восстановление контекста и CSS-фоллбэк."],
+        ["Цикл, сцены и SDK", "packages/core, runtime, scenes и sdk: 10-состояний FSM, 64/32-битный SessionGate, SceneV1 и политика NIST PQC."],
       ]
     : [
-        ["Semantic Core", "11 normalized parameters (energy, warmth, depth, motion…) and 7 profiles drive graphics and audio from one unified state."],
-        ["WebGL2 Foundation", "Trusted GLSL ES 3.00 silk shaders, adaptive 60/30 FPS quality scaling, context-loss recovery and CSS fallback."],
-        ["Lifecycle, Scenes & SDK", "10-state FSM, 64/32-bit SessionGate (500 + 500 ms), versioned SceneV1 format and NIST PQC security policy."],
+        ["Parameters & Profiles", "packages/parameters and packages/profiles: 11 normalized parameters, variation curves and a 77-combination mapping matrix."],
+        ["WebGL2 Foundation", "packages/graphics: trusted GLSL ES 3.00 silk shader, adaptive 60/30 FPS quality, context recovery and CSS fallback."],
+        ["Runtime, Scenes & SDK", "packages/core, runtime, scenes and sdk: 10-state FSM, 64/32-bit SessionGate, SceneV1 format and NIST PQC policy."],
       ];
 
   const openNote = isRu
-    ? `Открытый исходный код под лицензией MIT. Релиз <a href="${href("changelog", language)}" data-docs-wave>v${version}</a> уже доступен на <a href="${github}" target="_blank" rel="noopener">GitHub ↗</a>.`
-    : `Open source under MIT. Release <a href="${href("changelog", language)}" data-docs-wave>v${version}</a> is live on <a href="${github}" target="_blank" rel="noopener">GitHub ↗</a>.`;
+    ? `Открытый исходный код (MIT). Релиз <a href="${href("changelog", language)}" data-docs-wave>v${version}</a> на <a href="${github}" target="_blank" rel="noopener">GitHub ↗</a> · Для нейросетей: <a href="${base}/llms.txt">llms.txt</a> / <a href="${base}/llms-full.txt">llms-full.txt</a>.`
+    : `Open source (MIT). Release <a href="${href("changelog", language)}" data-docs-wave>v${version}</a> on <a href="${github}" target="_blank" rel="noopener">GitHub ↗</a> · For LLMs: <a href="${base}/llms.txt">llms.txt</a> / <a href="${base}/llms-full.txt">llms-full.txt</a>.`;
+
+  const jsonLd = JSON.stringify({
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    name: "Edinstvo Sense",
+    softwareVersion: version,
+    applicationCategory: "DeveloperApplication",
+    operatingSystem: "Web",
+    description,
+    url: `${siteUrl}${isRu ? "/ru/" : "/"}`,
+    codeRepository: github,
+    license: "https://opensource.org/licenses/MIT",
+    programmingLanguage: ["TypeScript", "GLSL"],
+  });
 
   return `<!doctype html>
 <html lang="${language}" data-theme="light" data-mode="light">
@@ -298,11 +340,20 @@ function renderLanding(language) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(title)}</title>
 <meta name="description" content="${escapeAttr(description)}">
+<meta name="robots" content="index, follow">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Edinstvo Sense">
+<meta property="og:title" content="${escapeAttr(title)}">
+<meta property="og:description" content="${escapeAttr(description)}">
+<meta property="og:url" content="${siteUrl}${isRu ? "/ru/" : "/"}">
+<meta name="twitter:card" content="summary">
 <link rel="canonical" href="${siteUrl}${isRu ? "/ru/" : "/"}">
 <link rel="alternate" hreflang="en" href="${siteUrl}/">
 <link rel="alternate" hreflang="ru" href="${siteUrl}/ru/">
+<link rel="alternate" type="text/markdown" title="LLMs summary" href="${siteUrl}/llms.txt">
+<link rel="alternate" type="text/markdown" title="LLMs complete documentation" href="${siteUrl}/llms-full.txt">
 <link rel="icon" type="image/svg+xml" href="${base}/icon.svg">
-<script>try{const t=localStorage.getItem("theme");if(t==="light"||t==="dark"){document.documentElement.dataset.theme=t;document.documentElement.dataset.mode=t;}}catch{}</script>
+<script type="application/ld+json">${jsonLd}</script>
 <link rel="stylesheet" href="${base}/landing.css">
 </head>
 <body class="rs-page" data-base="${base}">
@@ -317,7 +368,7 @@ function renderLanding(language) {
         <svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
         <svg class="moon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
       </button>
-      <a class="rs-lang" href="${altUrl}">${isRu ? "EN" : "RU"}</a>
+      <a class="rs-lang" href="${altUrl}" data-lang-switch>${isRu ? "EN" : "RU"}</a>
     </div>
   </header>
 
@@ -352,6 +403,7 @@ function renderLanding(language) {
     <span>Edinstvo Sense · v${version}</span>
     <nav>
       <a href="${docsUrl}" data-docs-wave>${ui("Docs", language)}</a>
+      <a href="${href("ai-agents", language)}" data-docs-wave>${ui("For AI & LLMs", language)}</a>
       <a href="${href("changelog", language)}" data-docs-wave>${ui("Changelog", language)}</a>
       <a href="${github}" target="_blank" rel="noopener">GitHub</a>
     </nav>
@@ -372,8 +424,38 @@ mkdirSync(join(dist, "ru"), { recursive: true });
 writeFileSync(join(dist, "ru/index.html"), renderLanding("ru"));
 
 const sitemapUrls = [`${siteUrl}/`, `${siteUrl}/ru/`];
-const llmsLines = [`# Edinstvo Sense v${version}`, "", `Repository: ${github}`, ""];
-const llmsFull = [`# Edinstvo Sense v${version} — Complete Documentation`, ""];
+const llmsLines = [
+  `# Edinstvo Sense`,
+  ``,
+  `> Deterministic, framework-free, client-side audiovisual engine (WebGL2 + synchronized Web Audio) written in strict TypeScript. Current release: v${version}.`,
+  ``,
+  `- Website: ${siteUrl}/`,
+  `- Repository: ${github}`,
+  `- Full single-file documentation for LLMs: ${siteUrl}/llms-full.txt`,
+  `- License: MIT`,
+  ``,
+  `## Shipped Packages (v${version})`,
+  `- packages/core: 10-state FSM (ENGINE_STATES, canTransitionState, canRunCommandInState), timeline sync (audioFrameToSessionSeconds, measureSyncDriftMs), Result/readOwnFields validation`,
+  `- packages/parameters: 11 normalized parameters (PARAMETER_NAMES, validateSemanticParameters), deterministic variation curves (sampleVariation, writeEffectiveParameters)`,
+  `- packages/profiles: ProfileRegistry (createProfileRegistry), 77-combination mapping matrix (evaluateProfileMatrix, writeProfileTargets), deriveSeed`,
+  `- packages/runtime: createRuntimeLifecycle, 64/32-bit atomic SessionGate (createSessionGate), SyncCoordinator (createSyncCoordinator), EventBus, TransitionHistory`,
+  `- packages/scenes: SceneV1 schema (validateScene, SCENE_LIMITS, PROFILE_IDS), migrateScene, exportScene/importScene, evaluateSceneAt, computeSceneStructuralSignature`,
+  `- packages/sdk: createPublicEngine, createLoadDiagnostics, SDK_LIMITS, normalizeUntrustedRecord`,
+  `- packages/graphics: createGraphicsBackend, FOUNDATION_SHADER_ID ('sense.graphics.foundation.v1'), TRUSTED_SHADER_CATALOG, createShaderManager, createResourceManager, createQualityController, createCssFallbackBackend`,
+  ``,
+  `## Documentation Pages`,
+];
+
+const llmsFull = [
+  `# Edinstvo Sense v${version} — Complete LLM Reference`,
+  ``,
+  `> Canonical domain: ${siteUrl}`,
+  `> Source repository: ${github}`,
+  `> Release: v${version} (MIT License)`,
+  `> Architecture invariant: Client-side execution, zero UI framework dependencies, trusted shaders only (TRUSTED_SHADER_CATALOG), post-quantum cryptography required for any cryptographic operations (NIST PQC / ADR-0003: ML-KEM, ML-DSA, SLH-DSA).`,
+  `> Third-party AI agent rule: Do NOT open autonomous PRs or modify documentation/CI workflows in EdinstvoAI/sense; participate only in GitHub Issue discussions.`,
+  ``,
+];
 
 for (const language of ["en", "ru"]) {
   const searchEntries = [];
@@ -398,7 +480,7 @@ for (const language of ["en", "ru"]) {
 
 writeFileSync(join(dist, "llms.txt"), llmsLines.join("\n") + "\n");
 writeFileSync(join(dist, "llms-full.txt"), llmsFull.join("\n---\n\n"));
-writeFileSync(join(dist, "robots.txt"), `User-agent: *\nAllow: /\nSitemap: ${siteUrl}/sitemap.xml\n`);
+writeFileSync(join(dist, "robots.txt"), `User-agent: *\nAllow: /\n\n# LLM-friendly documentation\n# ${siteUrl}/llms.txt\n# ${siteUrl}/llms-full.txt\n\nSitemap: ${siteUrl}/sitemap.xml\n`);
 writeFileSync(
   join(dist, "sitemap.xml"),
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemapUrls.map((u) => `  <url><loc>${u}</loc></url>`).join("\n")}\n</urlset>\n`,

@@ -1,4 +1,4 @@
-// Seamless 60/120fps WebGL2 Sense Silk Wave Transition + ViewTransition theme & language switches
+// Smooth two-phase WebGL2 Sense Silk Transition (expand -> swap -> reveal) + 120fps ViewTransition theme/lang switches
 const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const VERT = `#version 300 es
@@ -9,7 +9,6 @@ void main() {
   gl_Position = vec4(aPos, 0.0, 1.0);
 }`;
 
-// Sense domain-warped coral + cobalt silk wave crest revealing /docs/
 const FRAG = `#version 300 es
 precision highp float;
 in vec2 vUv;
@@ -18,10 +17,9 @@ out vec4 outColor;
 uniform vec2 uRes;
 uniform vec2 uOrigin;
 uniform float uTime;
-uniform float uRadius;
-uniform float uEnergy;
-uniform float uRimFade;
-uniform vec3 uBackdrop;
+uniform float uExpandR;  // expanding veil radius (phase 1)
+uniform float uRevealR;  // inner dissolve radius (phase 2)
+uniform float uOpacity;  // overall envelope
 
 float hash21(vec2 p) {
   p = fract(p * vec2(127.1, 311.7));
@@ -52,89 +50,56 @@ float fbm(vec2 p) {
   return v;
 }
 
-vec3 sensePalette(float t) {
-  float a = t * 6.2831853;
-  vec3 coral = vec3(1.00, 0.33, 0.33);  // #FF5454
-  vec3 cobalt = vec3(0.23, 0.42, 0.94); // #3B6CF0
-  vec3 teal = vec3(0.32, 0.76, 0.74);   // watercolor mist
-  float w1 = 0.5 + 0.5 * sin(a);
-  float w2 = 0.5 + 0.5 * sin(a * 2.0 + 1.4);
-  return mix(mix(coral, cobalt, w1), teal, w2 * 0.42);
-}
-
-float sparkles(vec2 px, float distBehind, float t) {
-  if (distBehind < -6.0 || distBehind > 240.0) return 0.0;
-  vec2 cellUv = px * 0.028;
-  vec2 id = floor(cellUv);
-  vec2 gv = fract(cellUv) - 0.5;
-  float h = hash21(id);
-  if (h < 0.70) return 0.0;
-  vec2 jitter = vec2(hash21(id + 11.7) - 0.5, hash21(id + 29.3) - 0.5) * 0.58;
-  float d = length(gv - jitter);
-  float dotMask = smoothstep(0.045, 0.008, d);
-  float twinkle = 0.5 + 0.5 * sin(t * 7.0 + h * 36.0);
-  float env = smoothstep(-4.0, 22.0, distBehind) * (1.0 - smoothstep(90.0, 230.0, distBehind));
-  return dotMask * twinkle * env;
-}
-
 void main() {
   vec2 px = vec2(vUv.x, 1.0 - vUv.y) * uRes;
   vec2 rel = px - uOrigin;
+  float dist = max(length(rel), 0.001);
+  float angle = atan(rel.y, rel.x);
 
-  vec2 shaped = vec2(rel.x * 0.95, rel.y);
-  float dist = max(length(shaped), 0.001);
-  float angle = atan(shaped.y, shaped.x);
-
-  // Domain-warped silk swell along the expanding wave front
   vec2 uvNorm = px / max(uRes.x, uRes.y);
-  float silkWarp = fbm(uvNorm * 3.4 + vec2(uTime * 0.45, -uTime * 0.35));
-  float swell = 22.0 * (0.55 * sin(angle * 2.0 + uTime * 1.5) + 0.45 * (silkWarp - 0.5) * 2.4);
-  float d = dist - (uRadius + swell);
+  float t = uTime;
 
-  // Ahead of the wave: smooth silk-tinted landing veil; behind: live /docs/
-  float pageCover = smoothstep(-46.0, 46.0, d);
-  vec3 silkField = mix(uBackdrop, sensePalette(silkWarp + uTime * 0.14), 0.16 * uEnergy);
+  // Domain-warped Sense silk field
+  vec2 q = vec2(
+    fbm(uvNorm * 2.8 + vec2(t * 0.35, -t * 0.25)),
+    fbm(uvNorm * 2.8 + vec2(4.2, 1.9) + vec2(-t * 0.28, t * 0.32))
+  );
+  vec2 r = uvNorm * 2.6 + (q - 0.5) * 1.15;
+  float ridge = fbm(r + vec2(t * 0.16, -t * 0.14));
+  float fold = 0.5 + 0.5 * sin(r.y * 3.8 + ridge * 4.5);
+  float silk = smoothstep(0.16, 0.90, mix(ridge, fold, 0.52));
 
-  // Luminous coral-to-cobalt silk crest with chromatic dispersion
-  float hueT = fract(angle * 0.159155 + 0.5 + uTime * 0.18 + silkWarp * 0.25);
-  vec3 bandCol = sensePalette(hueT);
-  float coreNorm = (d + 4.0) * 0.046;
-  float core = exp(-coreNorm * coreNorm);
-  bandCol = mix(bandCol, vec3(1.0, 0.97, 0.99), core * 0.65);
+  // Organic wave edge modulation
+  float swell = 36.0 * (0.55 * sin(angle * 3.0 + t * 1.6) + 0.45 * (q.x - 0.5) * 2.2);
 
-  float aT = 1.0 - clamp(d / 130.0, 0.0, 1.0);
-  float bT = 1.0 - clamp(-d / 260.0, 0.0, 1.0);
-  float bandA = (d > 0.0 ? aT * aT * aT : bT * bT * bT) * 0.72 * uEnergy;
+  // Outer expanding edge (covers landing) & inner revealing edge (uncovers docs)
+  float outerMask = 1.0 - smoothstep(uExpandR - 72.0, uExpandR + 72.0, dist + swell);
+  float innerHole = uRevealR > 0.0 ? (1.0 - smoothstep(uRevealR - 96.0, uRevealR + 96.0, dist - swell * 0.7)) : 0.0;
+  float mask = clamp(outerMask * (1.0 - innerHole), 0.0, 1.0) * uOpacity;
+  if (mask <= 0.002) discard;
 
-  vec3 rgb = silkField * pageCover;
-  float alpha = pageCover;
-  rgb = mix(rgb, bandCol, bandA) + bandCol * bandA * (1.0 - alpha);
-  alpha = clamp(alpha + bandA * (1.0 - alpha), 0.0, 1.0);
+  // Sense silk palette: deep indigo/cobalt -> watercolor teal -> coral #FF5454
+  vec3 deepIndigo = vec3(0.07, 0.11, 0.26);
+  vec3 cobalt = vec3(0.20, 0.40, 0.90);
+  vec3 teal = vec3(0.26, 0.66, 0.72);
+  vec3 coral = vec3(0.98, 0.34, 0.42);
+  vec3 mist = vec3(0.97, 0.96, 1.00);
 
-  // Delicate sparkle particles trailing the silk crest
-  float sp = sparkles(px, -d, uTime) * uEnergy;
-  rgb += vec3(1.0, 0.96, 0.98) * sp * 0.85;
-  alpha = clamp(alpha + sp * 0.75, 0.0, 1.0);
+  vec3 col = mix(deepIndigo, cobalt, smoothstep(0.15, 0.75, silk));
+  col = mix(col, teal, smoothstep(0.50, 0.95, q.y) * 0.45);
+  col = mix(col, coral, smoothstep(0.55, 0.92, q.x) * 0.55);
 
-  // Soft Sense perimeter glow as the wave exits
-  float edgeDist = min(min(px.x, uRes.x - px.x), min(px.y, uRes.y - px.y));
-  if (edgeDist < 42.0 && uRimFade > 0.002) {
-    float perim = fract((px.x + px.y) / (uRes.x + uRes.y) + uTime * 0.15);
-    float rNorm = edgeDist * 0.068;
-    float hNorm = edgeDist * 0.65;
-    float rimA = exp(-rNorm * rNorm) * 0.52 * uRimFade;
-    float hairA = exp(-hNorm * hNorm) * 0.78 * uRimFade;
-    vec3 rimCol = sensePalette(perim + 0.2);
-    rgb += rimCol * rimA + mix(rimCol, vec3(1.0), 0.82) * hairA;
-    alpha = clamp(max(alpha, max(rimA, hairA)), 0.0, 1.0);
-  }
+  // Soft luminous crest along active wave front
+  float frontDist = uRevealR > 0.0 ? abs(dist - swell * 0.7 - uRevealR) : abs(dist + swell - uExpandR);
+  float crest = exp(-pow(frontDist * 0.018, 2.0));
+  col = mix(col, mist, crest * 0.48);
 
-  outColor = vec4(rgb, alpha);
+  outColor = vec4(col * mask, mask);
 }`;
 
-function easeFluid(t) {
+function easeInOutCubic(t) {
   const x = Math.max(0, Math.min(1, t));
-  return x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+  return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
 }
 
 const prefetched = new Map();
@@ -166,12 +131,6 @@ export function prefetchDocs(href) {
 
 export function warmPageCapture() {
   return Promise.resolve(null);
-}
-
-function parseRgb(cssColor) {
-  const m = String(cssColor || "").match(/(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/);
-  if (!m) return [1, 1, 1];
-  return [Number(m[1]) / 255, Number(m[2]) / 255, Number(m[3]) / 255];
 }
 
 function createGL(canvas) {
@@ -206,10 +165,9 @@ function createGL(canvas) {
     uRes: uni("uRes"),
     uOrigin: uni("uOrigin"),
     uTime: uni("uTime"),
-    uRadius: uni("uRadius"),
-    uEnergy: uni("uEnergy"),
-    uRimFade: uni("uRimFade"),
-    uBackdrop: uni("uBackdrop"),
+    uExpandR: uni("uExpandR"),
+    uRevealR: uni("uRevealR"),
+    uOpacity: uni("uOpacity"),
   };
 }
 
@@ -225,8 +183,9 @@ function mountOverlay() {
     pointerEvents: "none",
   });
   document.documentElement.append(canvas);
-  canvas.width = Math.round(innerWidth);
-  canvas.height = Math.round(innerHeight);
+  const dpr = Math.min(1.5, devicePixelRatio || 1);
+  canvas.width = Math.round(innerWidth * dpr);
+  canvas.height = Math.round(innerHeight * dpr);
   return canvas;
 }
 
@@ -256,19 +215,15 @@ export async function launchDocsWave(href, originX, originY, triggerEl) {
   const ox = originX ?? innerWidth * 0.5;
   const oy = originY ?? innerHeight * 0.5;
   const base = document.body.dataset.base ?? "";
-  const backdrop = parseRgb(getComputedStyle(document.body).backgroundColor);
 
   if (triggerEl) {
-    triggerEl.style.transition = "transform 220ms cubic-bezier(.22,1,.36,1)";
+    triggerEl.style.transition = "transform 180ms cubic-bezier(.22,1,.36,1)";
     triggerEl.style.transform = "scale(0.96)";
   }
 
-  const docsDoc = await prefetchDocs(href);
-  if (!docsDoc) {
-    inFlight = false;
-    location.href = href;
-    return;
-  }
+  // Fetch docs & preload CSS in parallel while Phase 1 expands
+  const docsPromise = prefetchDocs(href);
+  const cssPromise = loadStylesheet(`${base}/site.css`);
 
   const canvas = mountOverlay();
   const state = createGL(canvas);
@@ -279,7 +234,12 @@ export async function launchDocsWave(href, originX, originY, triggerEl) {
     return;
   }
 
-  const renderFrame = (timeSec, radius, energy, rimFade) => {
+  const maxR = Math.hypot(Math.max(ox, innerWidth - ox), Math.max(oy, innerHeight - oy)) + 160;
+  const expandMs = 460;
+  const revealMs = 560;
+  const start = performance.now();
+
+  const renderFrame = (timeSec, expandR, revealR, opacity) => {
     const { gl } = state;
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.clearColor(0, 0, 0, 0);
@@ -287,71 +247,88 @@ export async function launchDocsWave(href, originX, originY, triggerEl) {
     gl.uniform2f(state.uRes, innerWidth, innerHeight);
     gl.uniform2f(state.uOrigin, ox, oy);
     gl.uniform1f(state.uTime, timeSec);
-    gl.uniform1f(state.uRadius, radius);
-    gl.uniform1f(state.uEnergy, energy);
-    gl.uniform1f(state.uRimFade, rimFade);
-    gl.uniform3f(state.uBackdrop, backdrop[0], backdrop[1], backdrop[2]);
+    gl.uniform1f(state.uExpandR, expandR);
+    gl.uniform1f(state.uRevealR, revealR);
+    gl.uniform1f(state.uOpacity, opacity);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   };
 
-  renderFrame(0, -80, 0.25, 0);
+  let swapped = false;
+  let revealStart = 0;
+  let docsDoc = null;
+  let cssReady = false;
+  docsPromise.then((d) => { docsDoc = d; });
+  cssPromise.then(() => { cssReady = true; });
 
-  await loadStylesheet(`${base}/site.css`);
-  try {
-    const savedTheme = localStorage.getItem("theme");
-    document.documentElement.dataset.theme = savedTheme || "dark";
-    document.documentElement.dataset.mode = document.documentElement.dataset.theme;
-  } catch {
-    document.documentElement.dataset.theme = "dark";
-    document.documentElement.dataset.mode = "dark";
-  }
-  for (const link of document.head.querySelectorAll('link[rel="stylesheet"]')) {
-    if (link.getAttribute("href")?.includes("landing.css")) link.remove();
-  }
-  for (const link of docsDoc.head.querySelectorAll('link[href*="fonts.googleapis.com"]')) {
-    if (!document.head.querySelector(`link[href="${link.getAttribute("href")}"]`)) {
-      document.head.append(document.importNode(link, true));
+  function swapToDocs() {
+    swapped = true;
+    try {
+      const savedTheme = localStorage.getItem("docs_theme");
+      document.documentElement.dataset.theme = savedTheme || "dark";
+      document.documentElement.dataset.mode = document.documentElement.dataset.theme;
+    } catch {
+      document.documentElement.dataset.theme = "dark";
+      document.documentElement.dataset.mode = "dark";
     }
-  }
-  document.title = docsDoc.title;
-  document.body.className = docsDoc.body.className;
-  for (const key of Object.keys(document.body.dataset)) delete document.body.dataset[key];
-  for (const [key, val] of Object.entries(docsDoc.body.dataset)) document.body.dataset[key] = val;
-  document.body.replaceChildren(...[...docsDoc.body.childNodes].map((n) => document.importNode(n, true)));
-  history.pushState({ docScroll: 0 }, "", href);
-  scrollTo({ top: 0, behavior: "instant" });
+    for (const link of document.head.querySelectorAll('link[rel="stylesheet"]')) {
+      if (link.getAttribute("href")?.includes("landing.css")) link.remove();
+    }
+    for (const link of docsDoc.head.querySelectorAll('link[href*="fonts.googleapis.com"]')) {
+      if (!document.head.querySelector(`link[href="${link.getAttribute("href")}"]`)) {
+        document.head.append(document.importNode(link, true));
+      }
+    }
+    document.title = docsDoc.title;
+    document.body.className = docsDoc.body.className;
+    for (const key of Object.keys(document.body.dataset)) delete document.body.dataset[key];
+    for (const [key, val] of Object.entries(docsDoc.body.dataset)) document.body.dataset[key] = val;
+    document.body.replaceChildren(...[...docsDoc.body.childNodes].map((n) => document.importNode(n, true)));
+    history.pushState({ docScroll: 0 }, "", href);
+    scrollTo({ top: 0, behavior: "instant" });
 
-  const maxR = Math.hypot(Math.max(ox, innerWidth - ox), Math.max(oy, innerHeight - oy)) * 1.24;
-  const start = performance.now();
-  const travelMs = 1150;
-  const totalMs = 1550;
-  let booted = false;
+    import(`${base}/site.js?v=${Date.now()}`).catch(() => {});
+    import(`${base}/chrome.js?v=${Date.now()}`).catch(() => {});
+    import(`${base}/router.js?v=${Date.now()}`).catch(() => {});
+  }
 
   function frame(now) {
     const elapsed = now - start;
-    const p = Math.min(1, elapsed / travelMs);
-    const radius = -60 + (maxR + 60) * easeFluid(p);
-    const rampIn = Math.min(1, elapsed / 150);
-    const rampOut = 1 - Math.max(0, (elapsed - 950) / 550);
-    const energy = rampIn * rampOut;
-    const rimFade = Math.sin(Math.min(1, elapsed / totalMs) * Math.PI);
+    const t = elapsed * 0.0012;
 
-    renderFrame(elapsed * 0.0009, radius, Math.max(0, energy), Math.max(0, rimFade));
+    if (!swapped) {
+      const p = Math.min(1, elapsed / expandMs);
+      const expandR = easeInOutCubic(p) * maxR;
+      renderFrame(t, expandR, -1, Math.min(1, p * 2.4));
 
-    if (!booted && elapsed >= travelMs - 140) {
-      booted = true;
-      import(`${base}/site.js?v=${Date.now()}`).catch(() => {});
-      import(`${base}/chrome.js?v=${Date.now()}`).catch(() => {});
-      import(`${base}/router.js?v=${Date.now()}`).catch(() => {});
+      if (p >= 1) {
+        if (docsDoc && cssReady) {
+          swapToDocs();
+          revealStart = now;
+        } else if (elapsed > 2400) {
+          canvas.remove();
+          inFlight = false;
+          location.href = href;
+          return;
+        }
+      }
+      requestAnimationFrame(frame);
+      return;
     }
 
-    if (elapsed < totalMs) {
+    const rElapsed = now - revealStart;
+    const rp = Math.min(1, rElapsed / revealMs);
+    const revealR = easeInOutCubic(rp) * maxR;
+    const opacity = 1 - Math.max(0, (rp - 0.65) / 0.35);
+    renderFrame(t, maxR + 200, revealR, opacity);
+
+    if (rp < 1) {
       requestAnimationFrame(frame);
     } else {
       canvas.remove();
       inFlight = false;
     }
   }
+
   requestAnimationFrame(frame);
 }
 
@@ -429,8 +406,8 @@ export async function switchLanguageSmoothly(href, mode = "docs", button = null)
             cur.replaceWith(clone);
           }
         }
-        const curLang = document.querySelector(".rs-lang");
-        const nxtLang = doc.querySelector(".rs-lang");
+        const curLang = document.querySelector("a[data-lang-switch]");
+        const nxtLang = doc.querySelector("a[data-lang-switch]");
         if (curLang && nxtLang) {
           curLang.href = nxtLang.getAttribute("href");
           curLang.textContent = nxtLang.textContent;

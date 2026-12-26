@@ -1,24 +1,22 @@
-<!-- lead: Фасад createPublicEngine, кросс-реалм валидация, динамические лимиты нагрузки и политика NIST PQC. -->
-<p><code>packages/sdk</code> предоставляет публичный контракт для хост-приложений через <code>createPublicEngine</code>, скрывая детали рантайма, шейдеров и синхронизации за строгим типобезопасным фасадом.</p>
+<!-- lead: packages/sdk: createPublicEngine, кросс-реалм валидация, LoadDiagnostics и политика NIST PQC. -->
+<p><code>packages/sdk</code> предоставляет публичный фасад для хост-приложений через <code>createPublicEngine</code> и ре-экспортирует контракт <code>SceneV1</code>.</p>
 
-<h2 data-since="0.1.0">Создание экземпляра движка</h2>
-<pre><code class="language-ts">import { createPublicEngine } from "@edinstvo/sense-sdk";
+<h2 data-since="0.1.0">Публичный фасад движка</h2>
+<pre><code class="language-ts">import {
+  createPublicEngine,
+  createLoadDiagnostics,
+  SDK_LIMITS,
+} from "./packages/sdk/src/index.js";
 
 const engine = createPublicEngine({
-  targetFps: 60,
-  limits: {
-    baseAtomicMs: 500,
-    graceExtensionMs: 500,
-  },
-});
-
-await engine.init();
-await engine.start();
-engine.setSemanticState({ energy: 0.65, warmth: 0.8 });</code></pre>
+  graphics: graphicsBackend,
+  audio: audioBackend,
+  profiles: profileRegistry,
+});</code></pre>
 
 <h2 data-since="0.1.0">Кросс-реалм валидация и LoadDiagnostics</h2>
 <ul>
-  <li><strong>Безопасная нормализация входа:</strong> отклоняет объекты с загрязнением прототипа, <code>NaN</code>/<code>Infinity</code>, выходы за границы и кросс-реалм аномалии без необработанных исключений.</li>
-  <li><strong>Динамические операционные лимиты:</strong> подстраивает дедлайны атомарных операций под текущую нагрузку (<code>LoadDiagnostics</code>) с сохранением жёстких верхних пределов.</li>
-  <li><strong>Постквантовая криптография (ADR-0003):</strong> в подписях, токенах и хранении SDK запрещены классические не-PQC алгоритмы без постквантовой защиты.</li>
+  <li><strong><code>normalizeUntrustedRecord</code> и <code>isPlainRecord</code>:</strong> отклоняют объекты с загрязнением прототипа, <code>NaN</code>/<code>Infinity</code>, выходы за границы и кросс-реалм аномалии без необработанных исключений.</li>
+  <li><strong><code>createLoadDiagnostics</code>:</strong> подстраивает дедлайны атомарных операций (<code>500 + 500 мс</code>) под текущую нагрузку с соблюдением жёстких верхних границ <code>SDK_LIMITS</code>.</li>
+  <li><strong>Постквантовая криптография (ADR-0003):</strong> классические не-PQC примитивы запрещены; для любых подписей и обмена ключами применяются стандарты NIST PQC (<code>ML-KEM</code>, <code>ML-DSA</code>, <code>SLH-DSA</code>).</li>
 </ul>

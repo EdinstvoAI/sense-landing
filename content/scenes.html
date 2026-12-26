@@ -1,18 +1,23 @@
-<p><code>packages/scenes</code> defines the versioned <code>SceneV1</code> contract for storing, migrating, interpolating and reproducing audiovisual scenes across sessions.</p>
+<p><code>packages/scenes</code> implements the versioned <code>SceneV1</code> schema, deterministic timeline evaluator, <code>v0 → v1</code> migrations and strict UTF-8 JSON serialization.</p>
 
-<h2 data-since="0.1.0">SceneV1 &amp; timeline interpolation</h2>
-<p>A scene combines a profile identifier, deterministic seed, base semantic state and an optional ordered <code>timeline</code> of keyframes. Evaluating the scene at any timestamp <code>tMs</code> yields an exact, reproducible semantic snapshot.</p>
-<pre><code class="language-ts">import { exportScene, importScene, evaluateSceneAt } from "@edinstvo/sense-scenes";
+<h2 data-since="0.1.0">SceneV1 &amp; deterministic evaluation</h2>
+<pre><code class="language-ts">import {
+  exportScene,
+  importScene,
+  evaluateSceneAt,
+  computeSceneStructuralSignature,
+} from "./packages/scenes/src/index.js";
 
 const raw = exportScene(sceneV1);
 const restored = importScene(raw);
 if (restored.ok) {
-  const snapshot = evaluateSceneAt(restored.value, 12_500);
+  const snapshot = evaluateSceneAt(restored.value, 12.5);
+  const sig = computeSceneStructuralSignature(restored.value);
 }</code></pre>
 
-<h2 data-since="0.1.0">Migrations &amp; ephemerality</h2>
+<h2 data-since="0.1.0">Migrations &amp; reproducibility</h2>
 <ul>
-  <li><strong>Automatic <code>v0 → v1</code> migration:</strong> legacy payloads are upgraded cleanly during <code>importScene</code> with strict schema and bounds validation.</li>
-  <li><strong>Ephemeral scenes:</strong> scenes marked ephemeral can run in-memory without persisting user session state.</li>
-  <li><strong>Reproducibility evaluator:</strong> verifies that identical seeds, profiles and timestamps produce identical output states across runs.</li>
+  <li><strong><code>migrateScene</code>:</strong> upgrades legacy scene payloads cleanly during <code>importScene</code> with strict schema and <code>SCENE_LIMITS</code> validation.</li>
+  <li><strong><code>applySceneEasing</code> &amp; <code>SCENE_EASINGS</code>:</strong> smooth deterministic keyframe interpolation across the 30-minute timeline.</li>
+  <li><strong><code>compareSceneSignatures</code>:</strong> verifies structural reproducibility across runs for identical seeds, profiles and timestamps.</li>
 </ul>

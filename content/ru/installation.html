@@ -1,17 +1,18 @@
-<!-- lead: Клонируйте монорепозиторий, проверьте архитектурные границы и запустите наборы тестов TypeScript. -->
-<p>Edinstvo Sense разрабатывается как TypeScript-монорепозиторий без внешних UI-фреймворков. Движок исполняется полностью на клиенте в современных браузерах, а автоматическая проверка контрактов работает на Node.js 22+.</p>
+<!-- lead: Клонируйте EdinstvoAI/sense и запустите архитектурные проверки и тесты всех 7 пакетов. -->
+<p>Edinstvo Sense — TypeScript-монорепозиторий без UI-фреймворков. Все 7 пакетов ядра работают на клиенте в современных браузерах и покрыты независимыми контрактными тестами на Node.js 22+.</p>
 
 <h2>Клонирование репозитория</h2>
 <pre><code class="language-bash">git clone https://github.com/EdinstvoAI/sense.git
 cd sense</code></pre>
 
 <h2>Запуск проверок и тестов</h2>
-<p>Каждый пакет содержит независимые контрактные, инвариантные и негативные тесты:</p>
-<pre><code class="language-bash"># Проверка архитектурных границ и графа зависимостей
+<pre><code class="language-bash"># Архитектурные границы и AST-проверка зависимостей
 npm --prefix docs/architecture test
 
-# Основные пакеты (v0.1.0)
-npm --prefix packages/semantic test
+# Все 7 пакетов (v0.1.0)
+npm --prefix packages/core test
+npm --prefix packages/parameters test
+npm --prefix packages/profiles test
 npm --prefix packages/runtime test
 npm --prefix packages/scenes test
 npm --prefix packages/sdk test
@@ -20,7 +21,7 @@ npm --prefix packages/graphics test</code></pre>
 <h2>Требования браузера</h2>
 <table>
   <tr><th>Подсистема</th><th>Требование</th><th>Фоллбэк</th></tr>
-  <tr><td>Графика</td><td>WebGL 2.0 (Chrome, Safari, Firefox, Edge)</td><td>Автоматический CSS-градиентный фоллбэк</td></tr>
-  <tr><td>Атомарная синхронизация</td><td><code>SharedArrayBuffer</code> + <code>Atomics</code> (64/32 бит)</td><td>Автоматический однопоточный шлюз</td></tr>
-  <tr><td>Звук (в разработке)</td><td>Web Audio API + <code>AudioWorklet</code></td><td>Детерминированные часы без звука</td></tr>
+  <tr><td>Графика</td><td>WebGL 2.0 (Chrome, Safari, Firefox, Edge)</td><td>Автоматическая поверхность <code>createCssFallbackBackend</code></td></tr>
+  <tr><td>Атомарная синхронизация</td><td><code>SharedArrayBuffer</code> + <code>Atomics</code> (64/32 бит)</td><td>Автоматический однопоточный <code>SessionGate</code></td></tr>
+  <tr><td>Звук (issue #10)</td><td>Web Audio API + <code>AudioWorklet</code></td><td>Детерминированные часы сессии</td></tr>
 </table>

@@ -1,0 +1,22 @@
+<p>This documentation is structured for both human engineers and AI coding assistants (ChatGPT, Claude, Gemini, Cursor, Antigravity, Perplexity). Every page exposes canonical markdown endpoints, JSON-LD metadata and exact TypeScript exports from <code>v{{version}}</code>.</p>
+
+<h2 data-since="0.1.0">Machine-readable endpoints</h2>
+<table>
+  <tr><th>File</th><th>Purpose</th></tr>
+  <tr><td><a href="/llms.txt"><code>/llms.txt</code></a></td><td>Compact index following the <code>llmstxt.org</code> specification: summary, all 7 shipped packages, key exports and page links.</td></tr>
+  <tr><td><a href="/llms-full.txt"><code>/llms-full.txt</code></a></td><td>Complete single-file plain-text reference of the entire Edinstvo Sense v{{version}} documentation.</td></tr>
+  <tr><td><a href="/sitemap.xml"><code>/sitemap.xml</code></a></td><td>Full XML sitemap for both English and Russian documentation trees.</td></tr>
+  <tr><td><a href="/docs/search.json"><code>/docs/search.json</code></a></td><td>Structured JSON search index (also available at <code>/ru/docs/search.json</code>).</td></tr>
+</table>
+
+<h2 data-since="0.1.0">Prompt context for AI assistants</h2>
+<pre><code class="language-text">Read https://sense.makark.ru/llms-full.txt before answering questions about Edinstvo Sense v{{version}}.
+Use only the 7 actual packages (packages/core, packages/parameters, packages/profiles,
+packages/runtime, packages/scenes, packages/sdk, packages/graphics) and their real exports.</code></pre>
+
+<h2 data-since="0.1.0">Rules for third-party AI agents</h2>
+<ul>
+  <li><strong>No autonomous PRs:</strong> third-party AI agents must not open Pull Requests or modify documentation/CI workflows in <code>EdinstvoAI/sense</code> (enforced by <code>AGENTS.md</code> and <code>pr-guard.yml</code>).</li>
+  <li><strong>Allowed participation:</strong> reading code and participating in GitHub Issue discussions to clarify requirements or propose implementation plans.</li>
+  <li><strong>Cryptography rule:</strong> never introduce classical non-PQC cryptography; apply NIST PQC standards (<code>ML-KEM</code>, <code>ML-DSA</code>, <code>SLH-DSA</code>).</li>
+</ul>

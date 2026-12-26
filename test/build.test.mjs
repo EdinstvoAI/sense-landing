@@ -4,18 +4,22 @@ import { join, resolve } from "node:path";
 import { test } from "node:test";
 import { execFileSync } from "node:child_process";
 
-test("все разделы v0.1.0 доступны на EN и RU и проиндексированы в search.json", () => {
+test("все разделы v0.1.0 доступны на EN и RU, без #-якорей и проиндексированы в search.json", () => {
   for (const language of ["en", "ru"]) {
     const prefix = language === "ru" ? "ru/docs" : "docs";
     const search = JSON.parse(readFileSync(`dist/${prefix}/search.json`, "utf8"));
-    for (const topic of ["installation", "architecture", "semantic-model", "lifecycle", "scenes", "graphics", "sdk", "roadmap", "changelog"]) {
+    for (const topic of ["installation", "architecture", "semantic-model", "lifecycle", "scenes", "graphics", "sdk", "ai-agents", "roadmap", "changelog"]) {
       const html = readFileSync(`dist/${prefix}/${topic}/index.html`, "utf8");
       assert.ok(html.includes(`<html lang="${language}"`), `${prefix}/${topic}: lang mismatch`);
       assert.ok(search.some((entry) => entry.url.endsWith(`/${topic}/`)), `${prefix}/${topic}: missing from search.json`);
+      assert.ok(!html.includes('class="anchor"'), `${prefix}/${topic}: unexpected # anchor`);
+      assert.ok(html.includes('application/ld+json'), `${prefix}/${topic}: missing JSON-LD`);
+      assert.ok(html.includes('llms-full.txt'), `${prefix}/${topic}: missing llms-full.txt link`);
     }
     const landing = readFileSync(language === "ru" ? "dist/ru/index.html" : "dist/index.html", "utf8");
     assert.ok(landing.includes("v0.1.0"), `${language} landing missing version chip`);
     assert.ok(landing.includes("data-docs-wave"), `${language} landing missing WebGL2 wave trigger`);
+    assert.ok(landing.includes('data-theme="light"'), `${language} landing should default to light white background`);
   }
 });
 
@@ -24,7 +28,7 @@ test("все внутренние ссылки и ассеты в dist/ суще
   const root = resolve("dist");
   for (const file of walk("dist").filter((file) => file.endsWith(".html"))) {
     const html = readFileSync(file, "utf8");
-    const page = new URL(file.replace(/^dist/, ""), "https://sense.test");
+    const page = new URL(file.replace(/^dist/, ""), "https://sense.makark.ru");
     for (const [, reference] of html.matchAll(/<(?:a|script|link|img|source)\b[^>]*?\b(?:href|src)="([^"<>]+)"/g)) {
       const url = new URL(reference.replaceAll("&amp;", "&"), page);
       if (url.origin !== page.origin) continue;
@@ -35,9 +39,13 @@ test("все внутренние ссылки и ассеты в dist/ суще
   }
 });
 
-test("llms.txt и llms-full.txt содержат ключевые API v0.1.0", () => {
+test("llms.txt и llms-full.txt содержат все 7 реальных пакетов и ключевые API v0.1.0", () => {
+  const summary = readFileSync("dist/llms.txt", "utf8");
   const full = readFileSync("dist/llms-full.txt", "utf8");
-  for (const token of ["createPublicEngine", "SceneV1", "SessionGate", "FOUNDATION_SHADER_ID", "TRUSTED_SHADER_CATALOG", "NIST PQC"]) {
+  for (const pkg of ["packages/core", "packages/parameters", "packages/profiles", "packages/runtime", "packages/scenes", "packages/sdk", "packages/graphics"]) {
+    assert.ok(summary.includes(pkg), `llms.txt missing ${pkg}`);
+  }
+  for (const token of ["createPublicEngine", "SceneV1", "createSessionGate", "FOUNDATION_SHADER_ID", "TRUSTED_SHADER_CATALOG", "validateSemanticParameters", "NIST PQC"]) {
     assert.ok(full.includes(token), `llms-full.txt missing ${token}`);
   }
 });
@@ -50,10 +58,10 @@ test("клиентские JS-скрипты проходят синтаксич
 
 test("каждая страница документации имеет полный сайдбар и ровно один активный пункт", () => {
   for (const prefix of ["docs", "ru/docs"]) {
-    for (const topic of ["", "graphics/", "sdk/", "changelog/"]) {
+    for (const topic of ["", "graphics/", "sdk/", "ai-agents/", "changelog/"]) {
       const html = readFileSync(`dist/${prefix}/${topic}index.html`, "utf8");
       const sidebar = html.match(/<aside class="sidebar"[^>]*>([\s\S]*?)<\/aside>/)[1];
-      for (const target of ["installation", "architecture", "semantic-model", "lifecycle", "scenes", "graphics", "sdk", "changelog"]) {
+      for (const target of ["installation", "architecture", "semantic-model", "lifecycle", "scenes", "graphics", "sdk", "ai-agents", "changelog"]) {
         assert.ok(sidebar.includes(`/${target}/`), `${prefix}/${topic}: missing ${target} in sidebar`);
       }
       assert.equal((sidebar.match(/aria-current="page"/g) ?? []).length, 1);

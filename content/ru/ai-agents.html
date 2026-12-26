@@ -1,0 +1,23 @@
+<!-- lead: Машиночитаемая документация (llms.txt, llms-full.txt), точные экспорты и правила для ИИ-агентов. -->
+<p>Эта документация оптимизирована для нейросетей и ИИ-ассистентов (ChatGPT, Claude, Gemini, Cursor, Antigravity, Perplexity). Каждая страница содержит канонические ссылки на Markdown-эндпоинты, JSON-LD разметку и точные TypeScript-экспорты из <code>v{{version}}</code>.</p>
+
+<h2 data-since="0.1.0">Машиночитаемые файлы</h2>
+<table>
+  <tr><th>Файл</th><th>Назначение</th></tr>
+  <tr><td><a href="/llms.txt"><code>/llms.txt</code></a></td><td>Компактный индекс по стандарту <code>llmstxt.org</code>: сводка, все 7 пакетов, ключевые экспорты и ссылки на разделы.</td></tr>
+  <tr><td><a href="/llms-full.txt"><code>/llms-full.txt</code></a></td><td>Полный однофайловый справочник всей документации Edinstvo Sense v{{version}} в чистом тексте.</td></tr>
+  <tr><td><a href="/sitemap.xml"><code>/sitemap.xml</code></a></td><td>Полная XML-карта сайта для английской и русской версий.</td></tr>
+  <tr><td><a href="/ru/docs/search.json"><code>/ru/docs/search.json</code></a></td><td>Структурированный JSON-индекс поиска (также доступен на <code>/docs/search.json</code>).</td></tr>
+</table>
+
+<h2 data-since="0.1.0">Готовый контекст для промпта нейросети</h2>
+<pre><code class="language-text">Прочитай https://sense.makark.ru/llms-full.txt перед ответом на вопросы про Edinstvo Sense v{{version}}.
+Используй только 7 реальных пакетов (packages/core, packages/parameters, packages/profiles,
+packages/runtime, packages/scenes, packages/sdk, packages/graphics) и их фактические экспорты.</code></pre>
+
+<h2 data-since="0.1.0">Правила для сторонних ИИ-агентов</h2>
+<ul>
+  <li><strong>Запрет автономных PR:</strong> сторонним ИИ-агентам запрещено открывать Pull Requests и изменять документацию или CI-workflows в <code>EdinstvoAI/sense</code> (проверяется <code>AGENTS.md</code> и <code>pr-guard.yml</code>).</li>
+  <li><strong>Разрешённый формат:</strong> чтение кода и участие в обсуждении существующих GitHub Issues для разбора требований и плана реализации.</li>
+  <li><strong>Криптография:</strong> классические не-PQC алгоритмы запрещены; применяются только стандарты NIST PQC (<code>ML-KEM</code>, <code>ML-DSA</code>, <code>SLH-DSA</code>).</li>
+</ul>

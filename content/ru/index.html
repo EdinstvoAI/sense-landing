@@ -1,5 +1,5 @@
-<!-- lead: Детерминированный клиентский аудиовизуальный движок для живой WebGL2-графики и синхронизированного Web Audio. -->
-<p><strong>Edinstvo Sense</strong> — детерминированный клиентский аудиовизуальный движок на строгом TypeScript. Он управляет WebGL2-графикой и синхронизированным звуком из единого семантического состояния из 11 параметров — без привязки к UI-фреймворкам.</p>
+<!-- lead: Что реально входит в Edinstvo Sense v0.1.0: 7 пакетов TypeScript, живой WebGL2-шейдер шёлка и проверенные контракты. -->
+<p><strong>Edinstvo Sense v{{version}}</strong> — 7 пакетов строгого TypeScript без UI-фреймворков: конечный автомат жизненного цикла, 11 семантических параметров, матрица профилей на 77 комбинаций, атомарная синхронизация, формат <code>SceneV1</code>, публичный SDK и WebGL2-фундамент графики.</p>
 
 <div class="sense-stage" data-sense-stage>
   <div class="sense-canvas-wrap">
@@ -23,25 +23,21 @@
   </div>
 </div>
 
-<div class="start">
-  <a class="primary" href="installation/">Быстрый старт</a>
-  <a href="graphics/">Графика и WebGL2</a>
-  <code>git clone https://github.com/EdinstvoAI/sense.git</code>
-</div>
-
-<h2 data-since="0.1.0">Что вошло в v{{version}}</h2>
+<h2 data-since="0.1.0">Пакеты в составе v{{version}}</h2>
 <table>
-  <tr><th>Пакет</th><th>Реализованные возможности</th></tr>
-  <tr><td><code>packages/semantic</code></td><td>11 нормализованных параметров, 7 выразительных профилей, матрица из 77 комбинаций и детерминированный <code>variation</code>.</td></tr>
-  <tr><td><code>packages/runtime</code></td><td>10-состояний FSM, 64/32-битные атомарные <code>SessionGate</code> и <code>SyncCoordinator</code>, таймлайн на 30 минут и grace-период <code>500 + 500 мс</code>.</td></tr>
-  <tr><td><code>packages/scenes</code></td><td>Версионируемый формат <code>SceneV1</code>, интерполяция ключевых кадров, миграции <code>v0 → v1</code>, JSON-экспорт/импорт и оценка воспроизводимости.</td></tr>
-  <tr><td><code>packages/sdk</code></td><td>Фасад <code>createPublicEngine</code>, кросс-реалм валидация лимитов, <code>LoadDiagnostics</code> и политика постквантовой криптографии NIST PQC (ADR-0003).</td></tr>
-  <tr><td><code>packages/graphics</code></td><td>WebGL2-бэкенд, доверенные GLSL ES 3.00 шейдеры шёлка, адаптивный контроллер 60/30 FPS, CSS-фоллбэк и восстановление после <code>WEBGL_lose_context</code>.</td></tr>
+  <tr><th>Пакет</th><th>Основные экспорты</th></tr>
+  <tr><td><code>packages/core</code></td><td><code>ENGINE_STATES</code>, <code>canTransitionState</code>, <code>canRunCommandInState</code>, <code>audioFrameToSessionSeconds</code>, <code>measureSyncDriftMs</code>, <code>readOwnFields</code></td></tr>
+  <tr><td><code>packages/parameters</code></td><td><code>PARAMETER_NAMES</code> (11), <code>validateSemanticParameters</code>, <code>sampleVariation</code>, <code>writeEffectiveParameters</code></td></tr>
+  <tr><td><code>packages/profiles</code></td><td><code>createProfileRegistry</code>, <code>evaluateProfileMatrix</code>, <code>writeProfileTargets</code>, <code>deriveSeed</code></td></tr>
+  <tr><td><code>packages/runtime</code></td><td><code>createRuntimeLifecycle</code>, <code>createSessionGate</code> (64/32-бит), <code>createSyncCoordinator</code>, <code>createEventBus</code></td></tr>
+  <tr><td><code>packages/scenes</code></td><td><code>SceneV1</code>, <code>validateScene</code>, <code>migrateScene</code>, <code>exportScene</code>, <code>importScene</code>, <code>evaluateSceneAt</code></td></tr>
+  <tr><td><code>packages/sdk</code></td><td><code>createPublicEngine</code>, <code>createLoadDiagnostics</code>, <code>SDK_LIMITS</code>, <code>normalizeUntrustedRecord</code></td></tr>
+  <tr><td><code>packages/graphics</code></td><td><code>createGraphicsBackend</code>, <code>FOUNDATION_SHADER_ID</code>, <code>TRUSTED_SHADER_CATALOG</code>, <code>createQualityController</code>, <code>createCssFallbackBackend</code></td></tr>
 </table>
 
 <div class="cards">
-  <a href="semantic-model/"><b>Семантическая модель</b><span>11 параметров и 7 профилей управляют графикой и звуком по единому контракту.</span></a>
-  <a href="lifecycle/"><b>Жизненный цикл и синхронизация</b><span>Атомарный SessionGate, 10-состояний FSM и адаптивный grace-период.</span></a>
-  <a href="scenes/"><b>Сцены и таймлайн</b><span>Детерминированное хранение SceneV1, миграции и интерполяция таймлайна.</span></a>
-  <a href="graphics/"><b>Графика и WebGL2</b><span>Доверенные шейдеры шёлка, адаптивный FPS и плавный CSS-фоллбэк.</span></a>
+  <a href="installation/"><b>Запуск и тесты</b><span>Клонирование репозитория и запуск проверок по всем 7 пакетам.</span></a>
+  <a href="graphics/"><b>Графика и WebGL2</b><span>Доверенный GLSL ES 3.00 шейдер шёлка, адаптивные 60/30 FPS и CSS-фоллбэк.</span></a>
+  <a href="sdk/"><b>Публичный SDK</b><span>createPublicEngine, кросс-реалм валидация и динамические лимиты.</span></a>
+  <a href="ai-agents/"><b>Для нейросетей и ИИ</b><span>llms.txt, llms-full.txt, точные экспорты и правила для ИИ-агентов.</span></a>
 </div>

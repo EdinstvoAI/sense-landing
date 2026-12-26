@@ -1,22 +1,23 @@
-<p>Edinstvo Sense separates the core audiovisual engine (<strong>Sense Engine</strong>) from host applications (such as <strong>Istina</strong> and <strong>Sense Studio</strong>). Package boundaries are enforced mechanically via AST import checks in CI.</p>
+<p>Edinstvo Sense separates the core audiovisual engine (<strong>Sense Engine</strong>) from host applications. Package boundaries across all 7 modules are enforced mechanically via AST import checks in CI.</p>
 
-<h2>Package dependency graph</h2>
-<pre><code class="language-text">packages/semantic   (zero internal deps)
+<h2>Actual package dependency graph</h2>
+<pre><code class="language-text">packages/core        (FSM states, timeline math, Result, readOwnFields)
        ▲
-       ├── packages/scenes    (SceneV1, timeline, migrations)
-       ├── packages/runtime   (FSM, SessionGate, SyncCoordinator)
-       ├── packages/graphics  (WebGL2 backend, trusted shaders, quality, fallback)
+       ├── packages/parameters  (11 semantic parameters, variation curves)
+       ├── packages/scenes      (SceneV1, migrations, JSON export/import, evaluator)
+       ├── packages/profiles    (ProfileRegistry, 77-combination matrix, deriveSeed)
+       ├── packages/runtime     (createRuntimeLifecycle, 64/32-bit SessionGate, SyncCoordinator)
+       ├── packages/graphics    (createGraphicsBackend, TRUSTED_SHADER_CATALOG, quality, CSS fallback)
        ▼
-packages/sdk        (createPublicEngine, public facade &amp; operational limits)</code></pre>
+packages/sdk         (createPublicEngine, LoadDiagnostics, SDK_LIMITS, scene re-exports)</code></pre>
 
-<h2>Design invariants</h2>
+<h2>Architectural invariants</h2>
 <ul>
-  <li><strong>Client-side execution:</strong> all synthesis, shading and state evaluation execute locally in the browser — server compute is not required for rendering.</li>
+  <li><strong>Client-side execution:</strong> all rendering, shading and state evaluation execute locally in the user's browser — no server compute required.</li>
   <li><strong>Zero UI framework lock-in:</strong> engine packages never import React, Vue, Svelte or DOM layout libraries.</li>
-  <li><strong>No untrusted shaders:</strong> WebGL2 programs are loaded exclusively from the frozen <code>TRUSTED_SHADER_CATALOG</code>.</li>
-  <li><strong>Post-quantum cryptography (ADR-0003):</strong> any future cryptographic signing, key exchange or persistence must use NIST PQC standards (<code>ML-KEM</code>, <code>ML-DSA</code>, <code>SLH-DSA</code>) or hybrid PQC schemes.</li>
+  <li><strong>Trusted shaders only:</strong> WebGL2 programs are compiled exclusively from the frozen <code>TRUSTED_SHADER_CATALOG</code>.</li>
+  <li><strong>Post-quantum cryptography (ADR-0003):</strong> any cryptographic signing, key exchange or storage must use NIST PQC standards (<code>ML-KEM</code>, <code>ML-DSA</code>, <code>SLH-DSA</code>) or hybrid PQC schemes.</li>
 </ul>
 
 <h2>Boundary verification</h2>
 <pre><code class="language-bash">npm --prefix docs/architecture test</code></pre>
-<p>The AST verifier rejects circular imports, forbidden cross-layer references and any leakage of host-app code into core packages.</p>

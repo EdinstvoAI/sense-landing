@@ -1,16 +1,17 @@
-<p>Edinstvo Sense is developed as a zero-framework TypeScript monorepo. Everything runs client-side in modern browsers and Node.js 22+ for automated contract verification.</p>
+<p>Edinstvo Sense is a zero-framework TypeScript monorepo. All 7 core packages run client-side in modern browsers and include independent Node.js 22+ contract tests.</p>
 
 <h2>Clone the repository</h2>
 <pre><code class="language-bash">git clone https://github.com/EdinstvoAI/sense.git
 cd sense</code></pre>
 
 <h2>Run verification suites</h2>
-<p>Each package includes independent contract, invariant and negative tests. Run the architecture guard and package suites directly:</p>
-<pre><code class="language-bash"># Architecture &amp; dependency boundary checks
+<pre><code class="language-bash"># Architecture &amp; AST dependency boundary checks
 npm --prefix docs/architecture test
 
-# Core packages (v0.1.0)
-npm --prefix packages/semantic test
+# All 7 shipped packages (v0.1.0)
+npm --prefix packages/core test
+npm --prefix packages/parameters test
+npm --prefix packages/profiles test
 npm --prefix packages/runtime test
 npm --prefix packages/scenes test
 npm --prefix packages/sdk test
@@ -18,8 +19,8 @@ npm --prefix packages/graphics test</code></pre>
 
 <h2>Browser requirements</h2>
 <table>
-  <tr><th>Feature</th><th>Requirement</th><th>Fallback</th></tr>
-  <tr><td>Graphics backend</td><td>WebGL 2.0 (Chrome, Safari, Firefox, Edge)</td><td>Automatic CSS gradient fallback surface</td></tr>
-  <tr><td>Atomic sync</td><td><code>SharedArrayBuffer</code> + <code>Atomics</code> (64-bit / 32-bit)</td><td>Automatic single-thread fallback gate</td></tr>
-  <tr><td>Audio (upcoming)</td><td>Web Audio API + <code>AudioWorklet</code></td><td>Silent deterministic clock</td></tr>
+  <tr><th>Subsystem</th><th>Requirement</th><th>Fallback</th></tr>
+  <tr><td>Graphics</td><td>WebGL 2.0 (Chrome, Safari, Firefox, Edge)</td><td>Automatic <code>createCssFallbackBackend</code> surface</td></tr>
+  <tr><td>Atomic sync</td><td><code>SharedArrayBuffer</code> + <code>Atomics</code> (64-bit / 32-bit)</td><td>Automatic single-thread <code>SessionGate</code></td></tr>
+  <tr><td>Audio (issue #10)</td><td>Web Audio API + <code>AudioWorklet</code></td><td>Deterministic session clock</td></tr>
 </table>
