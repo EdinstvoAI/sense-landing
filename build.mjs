@@ -169,6 +169,7 @@ function renderDocsPage(page, index, language) {
 <title>${escapeHtml(fullTitle)}</title>
 <meta name="description" content="${escapeAttr(leadText)}">
 <meta name="robots" content="index, follow">
+<meta name="google-site-verification" content="LPvk6OahlUw9GNZasLQtcHLn990oZW30fWNNgVdtgZA" />
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Edinstvo Sense">
 <meta property="og:title" content="${escapeAttr(fullTitle)}">
@@ -341,6 +342,7 @@ function renderLanding(language) {
 <title>${escapeHtml(title)}</title>
 <meta name="description" content="${escapeAttr(description)}">
 <meta name="robots" content="index, follow">
+<meta name="google-site-verification" content="LPvk6OahlUw9GNZasLQtcHLn990oZW30fWNNgVdtgZA" />
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Edinstvo Sense">
 <meta property="og:title" content="${escapeAttr(title)}">
