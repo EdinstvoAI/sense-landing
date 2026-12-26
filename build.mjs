@@ -35,7 +35,7 @@ const sections = [
       { id: "sdk", title: "Public SDK", since: "0.1.0", lead: "packages/sdk: createPublicEngine, cross-realm validation, LoadDiagnostics and NIST PQC policy." },
       { id: "ai-agents", title: "For AI & LLMs", since: "0.1.0", lead: "Machine-readable documentation (llms.txt, llms-full.txt), exact exports and AI contributor rules." },
       { id: "roadmap", title: "Roadmap & Contributing", lead: "Open milestones (#10–#13) and contribution rules." },
-      { id: "changelog", title: "Changelog", since: "0.1.0", lead: "Release history for Edinstvo Sense." },
+      { id: "changelog", title: "Changelog", lead: "Release history for Edinstvo Sense." },
     ],
   },
 ];
@@ -187,7 +187,7 @@ function renderDocsPage(page, index, language) {
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script type="application/ld+json">${jsonLd}</script>
-<script>try{const t=localStorage.getItem("theme");if(t==="light"||t==="dark"){document.documentElement.dataset.theme=t;document.documentElement.dataset.mode=t;}}catch{}</script>
+<script>try{const t=localStorage.getItem("sense_theme");if(t==="light"||t==="dark"){document.documentElement.dataset.theme=t;document.documentElement.dataset.mode=t;}}catch{}</script>
 <link rel="stylesheet" href="${base}/site.css">
 </head>
 <body data-home="${docsHome}" data-base="${base}">
@@ -300,8 +300,8 @@ function renderLanding(language) {
     : `Deterministic <span class="rs-webgl"><img class="webgl-logo" src="${base}/webgl.svg" alt="WebGL"></span> audiovisual engine, zero frameworks.`;
 
   const lead = isRu
-    ? `<strong>Edinstvo Sense v${version}</strong> — клиентский движок для живой генеративной графики и синхронизированного звука. 7 пакетов ядра, 11 семантических параметров, атомарный жизненный цикл и строгий TypeScript SDK.`
-    : `<strong>Edinstvo Sense v${version}</strong> is a client-side engine for live generative graphics and synchronized audio. 7 core packages, 11 semantic parameters, atomic lifecycle sync and a strict TypeScript SDK.`;
+    ? `Клиентский WebGL2 и Web Audio движок на строгом TypeScript. 7 пакетов, ноль фреймворков.`
+    : `Client-side WebGL2 &amp; Web Audio engine in strict TypeScript. 7 packages, zero frameworks.`;
 
   const pillars = isRu
     ? [
@@ -354,7 +354,7 @@ function renderLanding(language) {
 <link rel="alternate" type="text/markdown" title="LLMs complete documentation" href="${siteUrl}/llms-full.txt">
 <link rel="icon" type="image/svg+xml" href="${base}/icon.svg">
 <script type="application/ld+json">${jsonLd}</script>
-<script>try{const t=localStorage.getItem("theme");if(t==="light"||t==="dark"){document.documentElement.dataset.theme=t;document.documentElement.dataset.mode=t;}}catch{}</script>
+<script>try{const t=localStorage.getItem("sense_theme");if(t==="light"||t==="dark"){document.documentElement.dataset.theme=t;document.documentElement.dataset.mode=t;}}catch{}</script>
 <link rel="stylesheet" href="${base}/landing.css">
 </head>
 <body class="rs-page" data-base="${base}">

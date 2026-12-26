@@ -13,13 +13,13 @@ const isRussian = () => root.lang === "ru";
 
 const systemTheme = () => media.matches ? "dark" : "light";
 const savedTheme = () => {
-  try { return localStorage.getItem("theme"); } catch { return null; }
+  try { return localStorage.getItem("sense_theme"); } catch { return null; }
 };
 const activeTheme = () => root.dataset.theme ?? savedTheme() ?? "light";
 const setTheme = (theme) => {
   root.dataset.theme = theme;
   root.dataset.mode = theme;
-  try { localStorage.setItem("theme", theme); } catch {}
+  try { localStorage.setItem("sense_theme", theme); } catch {}
 };
 
 document.querySelector(".theme")?.addEventListener("click", (event) => {
