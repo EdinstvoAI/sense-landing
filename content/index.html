@@ -1,0 +1,46 @@
+<p><strong>Edinstvo Sense</strong> is a deterministic, client-side audiovisual engine written in strict TypeScript. It drives real-time WebGL2 generative graphics and synchronized Web Audio from a unified 11-parameter semantic state — with zero UI framework dependencies.</p>
+
+<div class="sense-stage" data-sense-stage>
+  <div class="sense-canvas-wrap">
+    <canvas aria-label="Live Edinstvo Sense WebGL2 silk shader preview"></canvas>
+    <div class="sense-badge"><span class="sense-dot"></span><span>sense.graphics.foundation.v1 · WebGL2</span></div>
+  </div>
+  <div class="sense-toolbar">
+    <div class="sense-profiles" role="group" aria-label="Semantic profiles">
+      <button class="sense-profile-btn" type="button" data-profile="calm" aria-pressed="true">calm</button>
+      <button class="sense-profile-btn" type="button" data-profile="mist" aria-pressed="false">mist</button>
+      <button class="sense-profile-btn" type="button" data-profile="warm" aria-pressed="false">warm</button>
+      <button class="sense-profile-btn" type="button" data-profile="focus" aria-pressed="false">focus</button>
+    </div>
+    <div class="sense-sliders">
+      <label class="sense-slider"><span>energy</span><output>0.42</output><input type="range" min="0" max="1" step="0.01" data-param="energy"></label>
+      <label class="sense-slider"><span>warmth</span><output>0.12</output><input type="range" min="0" max="1" step="0.01" data-param="warmth"></label>
+      <label class="sense-slider"><span>depth</span><output>0.62</output><input type="range" min="0" max="1" step="0.01" data-param="depth"></label>
+      <label class="sense-slider"><span>tension</span><output>0.18</output><input type="range" min="0" max="1" step="0.01" data-param="tension"></label>
+      <label class="sense-slider"><span>motion</span><output>0.35</output><input type="range" min="0" max="1" step="0.01" data-param="motion"></label>
+    </div>
+  </div>
+</div>
+
+<div class="start">
+  <a class="primary" href="installation/">Quick Start</a>
+  <a href="graphics/">Graphics &amp; WebGL2</a>
+  <code>git clone https://github.com/EdinstvoAI/sense.git</code>
+</div>
+
+<h2 data-since="0.1.0">What’s in v{{version}}</h2>
+<table>
+  <tr><th>Module</th><th>Shipped capability</th></tr>
+  <tr><td><code>packages/semantic</code></td><td>11 normalized semantic parameters, 7 expressive profiles, 77-combination mapping matrix and deterministic <code>variation</code>.</td></tr>
+  <tr><td><code>packages/runtime</code></td><td>10-state FSM, 64/32-bit atomic <code>SessionGate</code> &amp; <code>SyncCoordinator</code>, 30-minute timeline and <code>500 + 500 ms</code> grace extensions.</td></tr>
+  <tr><td><code>packages/scenes</code></td><td>Versioned <code>SceneV1</code> format, timeline keyframe interpolation, <code>v0 → v1</code> migrations, JSON export/import and reproducibility checks.</td></tr>
+  <tr><td><code>packages/sdk</code></td><td><code>createPublicEngine</code> facade, cross-realm limit validation, <code>LoadDiagnostics</code> and NIST PQC security policy (ADR-0003).</td></tr>
+  <tr><td><code>packages/graphics</code></td><td>WebGL2 backend, trusted GLSL ES 3.00 silk shaders, adaptive 60/30 FPS quality controller, CSS fallback and <code>WEBGL_lose_context</code> recovery.</td></tr>
+</table>
+
+<div class="cards">
+  <a href="semantic-model/"><b>Semantic Model</b><span>11 parameters and 7 profiles driving both visuals and audio from one contract.</span></a>
+  <a href="lifecycle/"><b>Lifecycle &amp; Sync</b><span>Atomic session gating, 10-state FSM and dynamic load-aware grace windows.</span></a>
+  <a href="scenes/"><b>Scenes &amp; Timeline</b><span>Deterministic SceneV1 persistence, migrations and keyframe interpolation.</span></a>
+  <a href="graphics/"><b>Graphics &amp; WebGL2</b><span>Trusted silk shaders, adaptive frame pacing and graceful CSS fallback.</span></a>
+</div>

@@ -1,0 +1,119 @@
+import { attachSenseSilk } from "./silk.js";
+import { launchDocsWave, prefetchDocs, toggleThemeWithWave, switchLanguageSmoothly } from "./wave.js";
+
+// =========================================================================
+// 1. SENSE ICON — BREATHING & CURSOR-PARALLAX CONCENTRIC RINGS
+// =========================================================================
+const iconEl = document.getElementById("mascot-icon");
+if (iconEl) {
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const canvas = document.createElement("canvas");
+  canvas.className = "mascot-canvas";
+  canvas.width = 256;
+  canvas.height = 256;
+  iconEl.append(canvas);
+  const ctx = canvas.getContext("2d");
+
+  let targetX = 0, targetY = 0;
+  let curX = 0, curY = 0;
+
+  if (!reduced) {
+    window.addEventListener("pointermove", (e) => {
+      const rect = iconEl.getBoundingClientRect();
+      const cx = rect.left + rect.width * 0.5;
+      const cy = rect.top + rect.height * 0.5;
+      const dx = (e.clientX - cx) / Math.max(1, window.innerWidth * 0.5);
+      const dy = (e.clientY - cy) / Math.max(1, window.innerHeight * 0.5);
+      targetX = Math.max(-1, Math.min(1, dx));
+      targetY = Math.max(-1, Math.min(1, dy));
+    }, { passive: true });
+  }
+
+  const rings = [
+    { r: 89.5, parallax: 3.5, phase: 0.0 },
+    { r: 58.0, parallax: 6.5, phase: 0.8 },
+    { r: 32.0, parallax: 9.5, phase: 1.6 },
+    { r: 21.0, parallax: 12.5, phase: 2.4 },
+  ];
+
+  const draw = (now) => {
+    curX += (targetX - curX) * 0.1;
+    curY += (targetY - curY) * 0.1;
+    const t = now * 0.0014;
+
+    ctx.clearRect(0, 0, 256, 256);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, 256, 256);
+
+    for (const ring of rings) {
+      const pulse = reduced ? 1 : 1 + 0.045 * Math.sin(t + ring.phase);
+      const cx = 128 + curX * ring.parallax;
+      const cy = 128 + curY * ring.parallax;
+      ctx.beginPath();
+      ctx.arc(cx, cy, ring.r * pulse, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(255, 84, 84, 0.2)";
+      ctx.fill();
+    }
+
+    if (!reduced) requestAnimationFrame(draw);
+  };
+  requestAnimationFrame(draw);
+}
+
+// =========================================================================
+// 2. WEBGL2 SENSE SILK SHADER ON COMMAND PILL
+// =========================================================================
+const cmdBtn = document.querySelector(".rs-cmd");
+if (cmdBtn) attachSenseSilk(cmdBtn);
+
+// =========================================================================
+// 3. COPY COMMAND BUTTON + WEBGL2 SILK WAVE TO DOCS + THEME & LANG SWITCH
+// =========================================================================
+let copyTimer;
+document.addEventListener("click", (e) => {
+  const btn = e.target.closest(".rs-cmd");
+  if (btn) {
+    const cmd = btn.dataset.cmd || "git clone https://github.com/EdinstvoAI/sense.git";
+    navigator.clipboard?.writeText(cmd).catch(() => {});
+    btn.classList.add("copied");
+    clearTimeout(copyTimer);
+    copyTimer = setTimeout(() => btn.classList.remove("copied"), 1800);
+    return;
+  }
+
+  const docsLink = e.target.closest("a[data-docs-wave]");
+  if (docsLink && e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+    e.preventDefault();
+    const rect = docsLink.getBoundingClientRect();
+    const ox = e.clientX || (rect.left + rect.width * 0.5);
+    const oy = e.clientY || (rect.top + rect.height * 0.5);
+    launchDocsWave(docsLink.href, ox, oy, docsLink);
+    return;
+  }
+
+  const langLink = e.target.closest(".rs-lang");
+  if (langLink && e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+    e.preventDefault();
+    switchLanguageSmoothly(langLink.href, "landing", langLink);
+    return;
+  }
+
+  const themeBtn = e.target.closest(".rs-theme");
+  if (themeBtn) {
+    const root = document.documentElement;
+    const isDark = root.dataset.theme === "dark" || root.dataset.mode === "dark";
+    const next = isDark ? "light" : "dark";
+    toggleThemeWithWave(themeBtn, () => {
+      root.dataset.theme = next;
+      root.dataset.mode = next;
+      try { localStorage.setItem("theme", next); } catch {}
+    });
+  }
+});
+
+// Prefetch /docs/ right away so clicking Documentation fires the WebGL2 silk wave with zero latency
+const docsLink = document.querySelector("a[data-docs-wave]");
+if (docsLink) {
+  prefetchDocs(docsLink.href);
+  docsLink.addEventListener("pointerenter", () => prefetchDocs(docsLink.href), { passive: true });
+}

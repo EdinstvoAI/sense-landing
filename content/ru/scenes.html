@@ -1,0 +1,19 @@
+<!-- lead: Версионируемый формат SceneV1, интерполяция ключевых кадров, миграции v0 → v1 и проверка воспроизводимости. -->
+<p><code>packages/scenes</code> определяет версионируемый контракт <code>SceneV1</code> для хранения, миграции, интерполяции и точного воспроизведения аудиовизуальных сцен между сессиями.</p>
+
+<h2 data-since="0.1.0">SceneV1 и интерполяция таймлайна</h2>
+<p>Сцена объединяет идентификатор профиля, детерминированный <code>seed</code>, базовое семантическое состояние и опциональный упорядоченный <code>timeline</code> ключевых кадров. Вычисление сцены в любой момент <code>tMs</code> даёт точный и воспроизводимый снимок.</p>
+<pre><code class="language-ts">import { exportScene, importScene, evaluateSceneAt } from "@edinstvo/sense-scenes";
+
+const raw = exportScene(sceneV1);
+const restored = importScene(raw);
+if (restored.ok) {
+  const snapshot = evaluateSceneAt(restored.value, 12_500);
+}</code></pre>
+
+<h2 data-since="0.1.0">Миграции и эфемерность</h2>
+<ul>
+  <li><strong>Автоматическая миграция <code>v0 → v1</code>:</strong> устаревшие форматы безопасно обновляются внутри <code>importScene</code> со строгой валидацией схемы и диапазонов.</li>
+  <li><strong>Эфемерные сцены:</strong> сцены с флагом эфемерности работают только в памяти и не сохраняют пользовательское состояние.</li>
+  <li><strong>Оценка воспроизводимости:</strong> проверяет, что одинаковые <code>seed</code>, профиль и метка времени дают идентичное состояние при повторных запусках.</li>
+</ul>

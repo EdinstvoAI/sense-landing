@@ -1,0 +1,185 @@
+const getHome = () => document.body.dataset.home;
+const base = document.body.dataset.base ?? "";
+const isRussian = () => document.documentElement.lang === "ru";
+let navigation = 0;
+let request;
+let transition;
+let dispose = () => {};
+let displayed = location.href;
+let previewModule;
+const prefetchCache = new Map();
+
+function glideIn(element, duration = 220) {
+  if (!element) return;
+  const current = element.animate(
+    [
+      { opacity: 0, transform: "translateY(6px)", filter: "blur(2px)" },
+      { opacity: 1, transform: "translateY(0)", filter: "blur(0px)" },
+    ],
+    { duration, easing: "cubic-bezier(.22, 1, .36, 1)", fill: "both" },
+  );
+  transition = current;
+  current.finished.catch(() => {}).finally(() => {
+    current.cancel();
+    if (transition === current) transition = null;
+  });
+}
+
+function saveScroll() {
+  history.replaceState({ ...history.state, docScroll: scrollY }, "");
+}
+
+async function prepare(main) {
+  if (!main?.querySelector("[data-sense-stage]")) return null;
+  previewModule ??= import(`${base}/sense-preview.js`);
+  return previewModule;
+}
+
+async function mount(main, id) {
+  const mod = await prepare(main);
+  if (mod && id === navigation && main.isConnected) dispose = mod.mountSensePreviews(main);
+}
+
+function scrollToPage(url, position) {
+  let target;
+  try { target = document.getElementById(decodeURIComponent(url.hash.slice(1))); } catch {}
+  if (target) target.scrollIntoView();
+  else scrollTo({ top: position, behavior: "instant" });
+}
+
+function setSidebarActive(pathname) {
+  for (const link of document.querySelectorAll(".sidebar a")) {
+    if (new URL(link.href).pathname === pathname) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  }
+  dispatchEvent(new Event("docs:route"));
+}
+
+function prefetchUrl(href) {
+  if (prefetchCache.has(href)) return;
+  const p = fetch(href, { headers: { Accept: "text/html" } })
+    .then(async (res) => {
+      if (!res.ok) return null;
+      if (new URL(res.url).origin !== location.origin || !res.headers.get("content-type")?.includes("text/html")) return null;
+      return res.text();
+    })
+    .catch(() => null);
+  prefetchCache.set(href, p);
+  if (prefetchCache.size > 24) prefetchCache.delete(prefetchCache.keys().next().value);
+  setTimeout(() => { if (prefetchCache.get(href) === p) prefetchCache.delete(href); }, 30000);
+}
+
+async function navigate(url, { pop = false, position = 0 } = {}) {
+  const id = ++navigation;
+  const previousPath = new URL(displayed).pathname;
+  request?.abort();
+  transition?.cancel();
+  request = new AbortController();
+  if (!pop) saveScroll();
+  document.body.dataset.navigating = "";
+  document.querySelector("main").setAttribute("aria-busy", "true");
+  dispatchEvent(new Event("docs:close-menu"));
+  document.querySelector("dialog.search")?.close();
+
+  setSidebarActive(url.pathname);
+
+  try {
+    let htmlText = null;
+    const cached = prefetchCache.get(url.href);
+    if (cached) {
+      prefetchCache.delete(url.href);
+      htmlText = await cached;
+    }
+    if (htmlText === null) {
+      const response = await fetch(url.href, { signal: request.signal, headers: { Accept: "text/html" } });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      if (new URL(response.url).origin !== location.origin || !response.headers.get("content-type")?.includes("text/html")) throw new Error("Unexpected document response");
+      htmlText = await response.text();
+    }
+    const page = new DOMParser().parseFromString(htmlText, "text/html");
+    const article = page.querySelector("main"), contents = page.querySelector(".toc");
+    if (!article || !contents || page.documentElement.lang !== document.documentElement.lang) throw new Error("Invalid documentation page");
+    const mod = await prepare(article);
+    if (id !== navigation) return;
+
+    const replace = () => {
+      if (id !== navigation) return;
+      dispose(); dispose = () => {};
+      const main = document.importNode(article, true);
+      const toc = document.importNode(contents, true);
+      document.querySelector("main").replaceWith(main);
+      document.querySelector(".toc").replaceWith(toc);
+      document.title = page.title;
+      displayed = url.href;
+      document.querySelector(".lang").href = page.querySelector(".lang").getAttribute("href");
+      setSidebarActive(url.pathname);
+      if (!pop) history.pushState({ docScroll: 0 }, "", url.href);
+      scrollToPage(url, position);
+      main.tabIndex = -1;
+      main.focus({ preventScroll: true });
+      if (mod) dispose = mod.mountSensePreviews(main);
+      scrollToPage(url, position);
+      return { main, toc };
+    };
+
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const swapped = replace();
+    if (!reduced && swapped) {
+      glideIn(swapped.main, 220);
+      swapped.toc?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: "ease-out" });
+    }
+  } catch (error) {
+    if (id !== navigation || error.name === "AbortError") return;
+    setSidebarActive(previousPath);
+    const main = document.querySelector("main");
+    main.querySelector(".nav-error")?.remove();
+    const notice = document.createElement("p"), retry = document.createElement("a");
+    notice.className = "nav-error"; notice.setAttribute("role", "alert");
+    notice.append(isRussian() ? "Не удалось загрузить страницу. " : "Could not load this page. ");
+    retry.href = url.href; retry.textContent = isRussian() ? "Повторить" : "Try again";
+    notice.append(retry); main.prepend(notice);
+    console.warn("Documentation navigation failed.", error);
+  } finally {
+    if (id === navigation) {
+      delete document.body.dataset.navigating;
+      document.querySelector("main").removeAttribute("aria-busy");
+    }
+  }
+}
+
+document.addEventListener("pointerenter", (event) => {
+  if (event.pointerType !== "mouse") return;
+  const link = event.target?.closest?.("a[href]");
+  if (!link || link.target || link.hasAttribute("download") || link.classList.contains("lang")) return;
+  const url = new URL(link.href);
+  if (url.origin !== location.origin || !url.pathname.startsWith(`${getHome()}/`)) return;
+  if (url.pathname === new URL(displayed).pathname) return;
+  prefetchUrl(url.href);
+}, true);
+
+document.addEventListener("click", (event) => {
+  const link = event.target.closest("a[href]");
+  if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || link.target || link.hasAttribute("download") || link.classList.contains("lang")) return;
+  const url = new URL(link.href);
+  if (url.origin !== location.origin || !url.pathname.startsWith(`${getHome()}/`)) return;
+  const current = new URL(displayed);
+  if (url.pathname === current.pathname && url.search === current.search) {
+    if (!url.hash) { event.preventDefault(); dispatchEvent(new Event("docs:close-menu")); scrollTo({ top: 0, behavior: "instant" }); }
+    return;
+  }
+  event.preventDefault();
+  navigate(url);
+});
+
+addEventListener("docs:lang", () => {
+  displayed = location.href;
+  prefetchCache.clear();
+});
+addEventListener("popstate", (event) => {
+  if (!location.pathname.startsWith(`${getHome()}/`)) { location.reload(); return; }
+  navigate(new URL(location.href), { pop: true, position: event.state?.docScroll ?? 0 });
+});
+addEventListener("pagehide", saveScroll);
+history.scrollRestoration = "manual";
+saveScroll();
+mount(document.querySelector("main"), navigation).catch((error) => console.warn("Sense preview could not initialize.", error));

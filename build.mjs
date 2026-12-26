@@ -1,0 +1,407 @@
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+
+const dist = "dist";
+const base = (process.env.BASE ?? "").replace(/\/$/, "");
+const siteUrl = (process.env.SITE_URL ?? "https://edinstvoai.github.io/sense-landing").replace(/\/$/, "");
+const github = "https://github.com/EdinstvoAI/sense";
+const version = JSON.parse(readFileSync("package.json", "utf8")).version;
+const ruData = JSON.parse(readFileSync("content/ru.json", "utf8"));
+
+const sections = [
+  {
+    name: "Getting started",
+    icon: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 1.5L3 9h5l-1.5 5.5L13 7H8l1.5-5.5z"/></svg>',
+    items: [
+      { id: "index", title: "Introduction", lead: "Deterministic, client-side audiovisual engine for interactive WebGL2 graphics and synchronized Web Audio." },
+      { id: "installation", title: "Quick Start", lead: "Clone the monorepo, verify architecture invariants and run the TypeScript test suites." },
+      { id: "architecture", title: "Architecture", lead: "Strict package boundaries, AST dependency checks and framework-free engine isolation." },
+    ],
+  },
+  {
+    name: "Core engine",
+    icon: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6"/><circle cx="8" cy="8" r="2.2"/></svg>',
+    items: [
+      { id: "semantic-model", title: "Semantic Model", since: "0.1.0", lead: "11 normalized parameters, 7 expressive profiles and the 77-combination mapping matrix." },
+      { id: "lifecycle", title: "Lifecycle & Sync", since: "0.1.0", lead: "10-state FSM, 64/32-bit atomic SessionGate, 30-minute timeline and 500 + 500 ms grace extensions." },
+      { id: "scenes", title: "Scenes & Timeline", since: "0.1.0", lead: "Versioned SceneV1 format, keyframe interpolation, v0-to-v1 migrations and reproducibility." },
+      { id: "graphics", title: "Graphics & WebGL2", since: "0.1.0", lead: "Trusted GLSL ES 3.00 silk shaders, adaptive 60/30 FPS quality, CSS fallback and context recovery." },
+    ],
+  },
+  {
+    name: "Reference",
+    icon: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 2.5h10v11H3z"/><path d="M5.5 6h5M5.5 8.5h5M5.5 11h3"/></svg>',
+    items: [
+      { id: "sdk", title: "Public SDK", since: "0.1.0", lead: "createPublicEngine, cross-realm validation, dynamic operational limits and NIST PQC policy." },
+      { id: "roadmap", title: "Roadmap & Contributing", lead: "Upcoming audio, WebGPU and studio milestones, plus contributor and AI agent rules." },
+      { id: "changelog", title: "Changelog", since: "0.1.0", lead: "Release history and milestones for Edinstvo Sense." },
+    ],
+  },
+];
+
+const pages = sections.flatMap((section) => section.items.map((item) => ({ ...item, section: section.name })));
+
+const escapeHtml = (s) => s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+const escapeAttr = (s) => escapeHtml(s).replaceAll('"', "&quot;");
+const strip = (html) => html.replace(/<[^>]+>/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
+const slug = (s) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "");
+const ui = (text, language) => language === "ru" ? (ruData.ui[text] ?? text) : text;
+
+const href = (id, language = "en") => {
+  const prefix = language === "ru" ? "/ru/docs" : "/docs";
+  return `${base}${prefix}/${id === "index" ? "" : `${id}/`}`;
+};
+
+const landingHref = (language = "en") => `${base}${language === "ru" ? "/ru/" : "/"}`;
+
+function loadBody(id, language) {
+  const ruPath = `content/ru/${id}.html`;
+  const enPath = `content/${id}.html`;
+  const path = language === "ru" && existsSync(ruPath) ? ruPath : enPath;
+  return readFileSync(path, "utf8").replaceAll("{{version}}", version);
+}
+
+function highlightCode(source, lang) {
+  const tokenPattern = /<!--[\s\S]*?-->|\/\*[\s\S]*?\*\/|\/\/[^\n]*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`|\b\d+(?:\.\d+)?\b/g;
+  const keywordPattern = /\b(?:import|from|export|const|let|var|function|return|await|async|new|if|else|for|of|true|false|null|interface|type|readonly)\b/g;
+  const paintPlain = (plain) => {
+    const escaped = escapeHtml(plain);
+    if (lang === "bash" || lang === "sh") {
+      return escaped.replace(/(^|\n)(\s*(?:git|npm|node|cd)\b)/g, '$1<span class="syntax-keyword">$2</span>');
+    }
+    return escaped.replace(keywordPattern, '<span class="syntax-keyword">$&</span>');
+  };
+  let out = "";
+  let index = 0;
+  for (const match of source.matchAll(tokenPattern)) {
+    out += paintPlain(source.slice(index, match.index));
+    const token = match[0];
+    let cls = "syntax-number";
+    if (token.startsWith("<!--") || token.startsWith("/*") || token.startsWith("//")) cls = "syntax-comment";
+    else if (token.startsWith('"') || token.startsWith("'") || token.startsWith("`")) cls = "syntax-string";
+    out += `<span class="${cls}">${escapeHtml(token)}</span>`;
+    index = match.index + token.length;
+  }
+  return out + paintPlain(source.slice(index));
+}
+
+function decorate(html, language) {
+  const headings = [];
+  const withIds = html.replace(/<h([23])([^>]*)>([\s\S]*?)<\/h\1>/g, (_, level, attrs, inner) => {
+    const sinceMatch = attrs.match(/\bdata-since="([^"]+)"/);
+    const since = sinceMatch ? sinceMatch[1] : "";
+    const text = strip(inner);
+    const id = slug(text);
+    const chip = since ? `<span class="ver-chip" title="${language === "ru" ? `Версия ${since}` : `Version ${since}`}">${since}</span>` : "";
+    if (level === "2") headings.push({ id, text, since });
+    return `<h${level} id="${id}"${attrs}><span>${inner}</span>${chip}<a class="anchor" href="#${id}" aria-label="${escapeAttr(text)}">#</a></h${level}>`;
+  });
+  const withCode = withIds.replace(/<pre><code(?: class="language-([^"]+)")?>([\s\S]*?)<\/code><\/pre>/g, (_, lang = "", code) => {
+    const raw = code.replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&").replaceAll("&quot;", '"');
+    return `<div class="code"><button class="copy" type="button">${ui("Copy", language)}</button><pre><code${lang ? ` class="language-${lang}"` : ""}>${highlightCode(raw, lang)}</code></pre></div>`;
+  });
+  return { html: withCode, headings };
+}
+
+function pageMeta(page, language) {
+  const title = ui(page.title, language);
+  const lead = language === "ru" && page.ruLead ? page.ruLead : page.lead;
+  return { title, lead };
+}
+
+function renderDocsPage(page, index, language) {
+  const rawBody = loadBody(page.id, language);
+  const leadMatch = rawBody.match(/^<!--\s*lead:\s*(.*?)\s*-->\n?/);
+  const cleanBody = leadMatch ? rawBody.slice(leadMatch[0].length) : rawBody;
+  const leadText = leadMatch ? leadMatch[1] : page.lead;
+
+  const { html: articleHtml, headings } = decorate(cleanBody, language);
+  const title = ui(page.title, language);
+  const fullTitle = `${title} — Edinstvo Sense`;
+  const canonical = `${siteUrl}${href(page.id, language).replace(base, "")}`;
+  const altLang = language === "ru" ? "en" : "ru";
+  const altHref = href(page.id, altLang);
+  const docsHome = `${base}${language === "ru" ? "/ru/docs" : "/docs"}`;
+
+  const prev = pages[index - 1];
+  const next = pages[index + 1];
+
+  const sidebarGroups = sections.map((section) => {
+    const items = section.items.map((item) => {
+      const current = item.id === page.id;
+      const chip = item.since ? `<span class="ver-chip">${item.since}</span>` : "";
+      return `<li><a href="${href(item.id, language)}"${current ? ' aria-current="page"' : ""}><span class="nav-label">${ui(item.title, language)}</span>${chip}</a></li>`;
+    }).join("");
+    return `<div class="nav-group"><p class="nav-caption">${section.icon}<span>${ui(section.name, language)}</span></p><ul>${items}</ul></div>`;
+  }).join("");
+
+  const tocItems = headings.map((h) => {
+    const chip = h.since ? `<span class="ver-chip">${h.since}</span>` : "";
+    return `<li><a href="#${h.id}"><span>${escapeHtml(h.text)}</span>${chip}</a></li>`;
+  }).join("");
+
+  const pager = `<nav class="pager" aria-label="Pagination">${
+    prev ? `<a class="prev" href="${href(prev.id, language)}"><span>${ui("Previous", language)}</span><strong>${ui(prev.title, language)}</strong></a>` : "<span></span>"
+  }${
+    next ? `<a class="next" href="${href(next.id, language)}"><span>${ui("Next", language)}</span><strong>${ui(next.title, language)}</strong></a>` : ""
+  }</nav>`;
+
+  const html = `<!doctype html>
+<html lang="${language}" data-theme="dark" data-mode="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${escapeHtml(fullTitle)}</title>
+<meta name="description" content="${escapeAttr(leadText)}">
+<link rel="canonical" href="${canonical}">
+<link rel="alternate" hreflang="en" href="${siteUrl}${href(page.id, "en").replace(base, "")}">
+<link rel="alternate" hreflang="ru" href="${siteUrl}${href(page.id, "ru").replace(base, "")}">
+<link rel="icon" type="image/svg+xml" href="${base}/icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script>try{const t=localStorage.getItem("theme");if(t==="light"||t==="dark"){document.documentElement.dataset.theme=t;document.documentElement.dataset.mode=t;}}catch{}</script>
+<link rel="stylesheet" href="${base}/site.css">
+</head>
+<body data-home="${docsHome}" data-base="${base}">
+<canvas id="site-scene" aria-hidden="true"></canvas>
+<header>
+  <div class="brand">
+    <button class="tool menu" type="button" aria-label="${ui("Menu", language)}" aria-expanded="false">
+      <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+    <a class="logo" href="${landingHref(language)}" aria-label="Edinstvo Sense">
+      <img class="logo-dark" src="${base}/logo-dark.svg" alt="Edinstvo Sense" width="110" height="34">
+      <img class="logo-light" src="${base}/logo-light.svg" alt="Edinstvo Sense" width="110" height="34">
+    </a>
+    <a class="version" href="${href("changelog", language)}" title="${ui("Changelog", language)}"><span>v${version}</span></a>
+  </div>
+  <button class="search-open" type="button">
+    <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+    <span>${ui("Search", language)}…</span>
+    <kbd>⌘ K</kbd>
+  </button>
+  <div class="tools">
+    <a class="tool lang" href="${altHref}" title="${language === "ru" ? "Switch to English" : "Переключить на русский"}">${language === "ru" ? "EN" : "RU"}</a>
+    <button class="tool theme" type="button" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+      <svg class="moon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+    </button>
+    <a class="tool" href="${github}" target="_blank" rel="noopener" aria-label="GitHub">
+      <svg class="solid" viewBox="0 0 24 24"><path d="M12 .5a11.5 11.5 0 00-3.64 22.41c.58.11.79-.25.79-.56v-2c-3.2.7-3.88-1.54-3.88-1.54a3.05 3.05 0 00-1.28-1.69c-1.05-.72.08-.7.08-.7a2.42 2.42 0 011.76 1.19 2.45 2.45 0 003.35.96 2.45 2.45 0 01.73-1.54c-2.55-.29-5.24-1.28-5.24-5.68a4.45 4.45 0 011.18-3.09 4.13 4.13 0 01.11-3.05s.97-.31 3.17 1.18a10.95 10.95 0 015.76 0c2.2-1.49 3.16-1.18 3.16-1.18a4.13 4.13 0 01.11 3.05 4.45 4.45 0 011.18 3.09c0 4.41-2.69 5.39-5.25 5.67a2.74 2.74 0 01.78 2.13v3.16c0 .31.21.67.8.56A11.5 11.5 0 0012 .5z"/></svg>
+    </a>
+  </div>
+</header>
+<div class="scrim" hidden></div>
+<div class="layout">
+  <aside class="sidebar" aria-label="${ui("Docs", language)}">
+    <div class="nav-heading">
+      <span>${ui("Docs", language)}</span>
+      <button class="tool nav-close" type="button" aria-label="${ui("Close", language)}">✕</button>
+    </div>
+    <nav>
+      <div class="nav-indicator" aria-hidden="true"></div>
+      ${sidebarGroups}
+    </nav>
+    <a class="sidebar-pill" href="${github}" target="_blank" rel="noopener">
+      <span>EdinstvoAI/sense</span>
+      <span>↗</span>
+    </a>
+  </aside>
+  <main>
+    <div class="page-head">
+      <p class="eyebrow">${ui(page.section, language)}</p>
+      <button class="copy-page" type="button"><span>${ui("Copy page", language)}</span></button>
+    </div>
+    <h1>${escapeHtml(title)}</h1>
+    <p class="lead">${escapeHtml(leadText)}</p>
+    <article>${articleHtml}</article>
+    ${pager}
+  </main>
+  <aside class="toc" aria-label="${ui("On this page", language)}">
+    ${headings.length ? `<p class="toc-title">${ui("On this page", language)}</p><ul class="toc-list">${tocItems}</ul>` : ""}
+    <div class="toc-links">
+      <p class="toc-title">${ui("Links", language)}</p>
+      <a href="${github}" target="_blank" rel="noopener">GitHub ↗</a>
+      <a href="${github}/releases/tag/v${version}" target="_blank" rel="noopener">Release v${version} ↗</a>
+      <a href="${base}/llms.txt">llms.txt</a>
+    </div>
+  </aside>
+</div>
+<footer class="site">
+  <span>Edinstvo Sense · v${version}</span>
+  <span>${language === "ru" ? "Открытый исходный код · MIT" : "Open Source · MIT"}</span>
+</footer>
+<dialog class="search" aria-label="${ui("Search the docs", language)}">
+  <div class="search-box">
+    <input type="search" placeholder="${ui("Search the docs", language)}…" autocomplete="off" spellcheck="false">
+    <ul class="results"></ul>
+  </div>
+</dialog>
+<script type="module" src="${base}/site.js"></script>
+<script type="module" src="${base}/chrome.js"></script>
+<script type="module" src="${base}/router.js"></script>
+</body>
+</html>`;
+
+  const searchEntry = {
+    title,
+    section: ui(page.section, language),
+    url: href(page.id, language),
+    headings: headings.map((h) => h.text),
+    text: `${leadText} ${strip(cleanBody)}`.slice(0, 1400),
+  };
+
+  return { html, searchEntry, plainText: `# ${title}\n\n${leadText}\n\n${strip(cleanBody)}\n` };
+}
+
+function renderLanding(language) {
+  const isRu = language === "ru";
+  const docsUrl = href("index", language);
+  const altUrl = landingHref(isRu ? "en" : "ru");
+  const title = isRu
+    ? "Edinstvo Sense — Детерминированный WebGL2 и Web Audio движок"
+    : "Edinstvo Sense — Deterministic WebGL2 & Web Audio Engine";
+  const description = isRu
+    ? "Независимый клиентский аудиовизуальный движок Edinstvo Sense: WebGL2 шёлковые шейдеры, 11 семантических параметров, синхронизированный Web Audio и строгий публичный SDK."
+    : "Client-side audiovisual engine for interactive WebGL2 silk shaders, 11 semantic parameters, synchronized Web Audio and a strict TypeScript SDK.";
+  const installCmd = "git clone https://github.com/EdinstvoAI/sense.git";
+
+  const headline = isRu
+    ? `Аудиовизуальный движок на <span class="rs-webgl"><img class="webgl-logo" src="${base}/webgl.svg" alt="WebGL"></span>, без фреймворков.`
+    : `Deterministic <span class="rs-webgl"><img class="webgl-logo" src="${base}/webgl.svg" alt="WebGL"></span> audiovisual engine, zero frameworks.`;
+
+  const lead = isRu
+    ? `<strong>Edinstvo Sense v${version}</strong> — клиентский движок для живой генеративной графики и синхронизированного звука. 11 семантических параметров, 7 профилей, строгий жизненный цикл и чистый TypeScript SDK.`
+    : `<strong>Edinstvo Sense v${version}</strong> is a client-side engine for live generative graphics and synchronized audio. 11 semantic parameters, 7 expressive profiles, atomic lifecycle sync and a strict TypeScript SDK.`;
+
+  const pillars = isRu
+    ? [
+        ["Семантика", "11 нормализованных параметров (energy, warmth, depth, motion…) и 7 профилей управляют графикой и звуком из единого состояния."],
+        ["WebGL2-фундамент", "Доверенные GLSL ES 3.00 шейдеры шёлка, адаптивное качество 60/30 FPS, авто-восстановление контекста и CSS-фоллбэк."],
+        ["Атомарный цикл и SDK", "10-состояний FSM, 64/32-битный SessionGate (500 + 500 мс), формат SceneV1 и постквантовая политика NIST PQC."],
+      ]
+    : [
+        ["Semantic Core", "11 normalized parameters (energy, warmth, depth, motion…) and 7 profiles drive graphics and audio from one unified state."],
+        ["WebGL2 Foundation", "Trusted GLSL ES 3.00 silk shaders, adaptive 60/30 FPS quality scaling, context-loss recovery and CSS fallback."],
+        ["Lifecycle, Scenes & SDK", "10-state FSM, 64/32-bit SessionGate (500 + 500 ms), versioned SceneV1 format and NIST PQC security policy."],
+      ];
+
+  const openNote = isRu
+    ? `Открытый исходный код под лицензией MIT. Релиз <a href="${href("changelog", language)}" data-docs-wave>v${version}</a> уже доступен на <a href="${github}" target="_blank" rel="noopener">GitHub ↗</a>.`
+    : `Open source under MIT. Release <a href="${href("changelog", language)}" data-docs-wave>v${version}</a> is live on <a href="${github}" target="_blank" rel="noopener">GitHub ↗</a>.`;
+
+  return `<!doctype html>
+<html lang="${language}" data-theme="light" data-mode="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${escapeHtml(title)}</title>
+<meta name="description" content="${escapeAttr(description)}">
+<link rel="canonical" href="${siteUrl}${isRu ? "/ru/" : "/"}">
+<link rel="alternate" hreflang="en" href="${siteUrl}/">
+<link rel="alternate" hreflang="ru" href="${siteUrl}/ru/">
+<link rel="icon" type="image/svg+xml" href="${base}/icon.svg">
+<script>try{const t=localStorage.getItem("theme");if(t==="light"||t==="dark"){document.documentElement.dataset.theme=t;document.documentElement.dataset.mode=t;}}catch{}</script>
+<link rel="stylesheet" href="${base}/landing.css">
+</head>
+<body class="rs-page" data-base="${base}">
+<div class="rs-wrap">
+  <header class="rs-header anim-in" style="--d: 0ms">
+    <a id="mascot-icon" class="mascot-icon" href="${docsUrl}" data-docs-wave aria-label="Edinstvo Sense">
+      <img src="${base}/icon.svg" alt="Edinstvo Sense" width="64" height="64">
+    </a>
+    <div class="rs-top-tools">
+      <a class="rs-lang" href="${href("changelog", language)}" data-docs-wave>v${version}</a>
+      <button class="rs-theme" type="button" aria-label="Toggle theme">
+        <svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+        <svg class="moon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+      </button>
+      <a class="rs-lang" href="${altUrl}">${isRu ? "EN" : "RU"}</a>
+    </div>
+  </header>
+
+  <section class="rs-hero">
+    <h1 class="anim-in" style="--d: 70ms">${headline}</h1>
+    <p class="rs-lead anim-in" style="--d: 140ms">${lead}</p>
+    <div class="rs-cta anim-in" style="--d: 210ms">
+      <button class="rs-cmd" type="button" data-cmd="${installCmd}">
+        <span class="cmd-dollar">$</span>
+        <span>${installCmd}</span>
+        <span class="cmd-icon" aria-hidden="true">
+          <svg class="ic-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+          <svg class="ic-check" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>
+        </span>
+      </button>
+      <a class="rs-btn" href="${docsUrl}" data-docs-wave>
+        <span>${ui("Docs", language)}</span>
+        <svg viewBox="0 0 24 24"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+      </a>
+    </div>
+  </section>
+
+  <section class="rs-pillars anim-in" style="--d: 280ms">
+    ${pillars.map(([head, body]) => `<div class="rs-pillar"><h2>${head}</h2><p>${body}</p></div>`).join("")}
+  </section>
+
+  <section class="rs-open anim-in" style="--d: 350ms">
+    <p>${openNote}</p>
+  </section>
+
+  <footer class="rs-footer anim-in" style="--d: 420ms">
+    <span>Edinstvo Sense · v${version}</span>
+    <nav>
+      <a href="${docsUrl}" data-docs-wave>${ui("Docs", language)}</a>
+      <a href="${href("changelog", language)}" data-docs-wave>${ui("Changelog", language)}</a>
+      <a href="${github}" target="_blank" rel="noopener">GitHub</a>
+    </nav>
+  </footer>
+</div>
+<script type="module" src="${base}/landing.js"></script>
+</body>
+</html>`;
+}
+
+// Build pipeline
+rmSync(dist, { recursive: true, force: true });
+mkdirSync(dist, { recursive: true });
+cpSync("public", dist, { recursive: true });
+
+writeFileSync(join(dist, "index.html"), renderLanding("en"));
+mkdirSync(join(dist, "ru"), { recursive: true });
+writeFileSync(join(dist, "ru/index.html"), renderLanding("ru"));
+
+const sitemapUrls = [`${siteUrl}/`, `${siteUrl}/ru/`];
+const llmsLines = [`# Edinstvo Sense v${version}`, "", `Repository: ${github}`, ""];
+const llmsFull = [`# Edinstvo Sense v${version} — Complete Documentation`, ""];
+
+for (const language of ["en", "ru"]) {
+  const searchEntries = [];
+  for (let i = 0; i < pages.length; i++) {
+    const page = pages[i];
+    const { html, searchEntry, plainText } = renderDocsPage(page, i, language);
+    const relDir = language === "ru"
+      ? (page.id === "index" ? "ru/docs" : `ru/docs/${page.id}`)
+      : (page.id === "index" ? "docs" : `docs/${page.id}`);
+    mkdirSync(join(dist, relDir), { recursive: true });
+    writeFileSync(join(dist, relDir, "index.html"), html);
+    searchEntries.push(searchEntry);
+    sitemapUrls.push(`${siteUrl}/${relDir}/`);
+    if (language === "en") {
+      llmsLines.push(`- [${page.title}](${siteUrl}/${relDir}/): ${page.lead}`);
+      llmsFull.push(plainText);
+    }
+  }
+  const searchDir = language === "ru" ? "ru/docs" : "docs";
+  writeFileSync(join(dist, searchDir, "search.json"), JSON.stringify(searchEntries));
+}
+
+writeFileSync(join(dist, "llms.txt"), llmsLines.join("\n") + "\n");
+writeFileSync(join(dist, "llms-full.txt"), llmsFull.join("\n---\n\n"));
+writeFileSync(join(dist, "robots.txt"), `User-agent: *\nAllow: /\nSitemap: ${siteUrl}/sitemap.xml\n`);
+writeFileSync(
+  join(dist, "sitemap.xml"),
+  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemapUrls.map((u) => `  <url><loc>${u}</loc></url>`).join("\n")}\n</urlset>\n`,
+);
+
+console.log(`Built Edinstvo Sense site v${version} (${pages.length * 2 + 2} HTML pages) -> ${dist}/`);

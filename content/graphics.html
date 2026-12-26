@@ -1,0 +1,49 @@
+<p><code>packages/graphics</code> implements the WebGL2 rendering foundation for Edinstvo Sense: trusted procedural silk shaders, adaptive quality scaling, automatic CSS fallback and lossless <code>WEBGL_lose_context</code> recovery.</p>
+
+<div class="sense-stage" data-sense-stage>
+  <div class="sense-canvas-wrap">
+    <canvas aria-label="Interactive WebGL2 graphics foundation preview"></canvas>
+    <div class="sense-badge"><span class="sense-dot"></span><span>GLSL ES 3.00 · 60 FPS Adaptive</span></div>
+  </div>
+  <div class="sense-toolbar">
+    <div class="sense-profiles" role="group" aria-label="Presets">
+      <button class="sense-profile-btn" type="button" data-profile="calm" aria-pressed="true">cobalt</button>
+      <button class="sense-profile-btn" type="button" data-profile="mist" aria-pressed="false">teal mist</button>
+      <button class="sense-profile-btn" type="button" data-profile="warm" aria-pressed="false">coral rose</button>
+      <button class="sense-profile-btn" type="button" data-profile="focus" aria-pressed="false">deep focus</button>
+    </div>
+    <div class="sense-sliders">
+      <label class="sense-slider"><span>warmth</span><output>0.12</output><input type="range" min="0" max="1" step="0.01" data-param="warmth"></label>
+      <label class="sense-slider"><span>energy</span><output>0.42</output><input type="range" min="0" max="1" step="0.01" data-param="energy"></label>
+      <label class="sense-slider"><span>tension</span><output>0.18</output><input type="range" min="0" max="1" step="0.01" data-param="tension"></label>
+      <label class="sense-slider"><span>depth</span><output>0.62</output><input type="range" min="0" max="1" step="0.01" data-param="depth"></label>
+    </div>
+  </div>
+</div>
+
+<h2 data-since="0.1.0">Trusted shader architecture</h2>
+<p><code>createShaderManager</code> compiles programs strictly from <code>TRUSTED_SHADER_CATALOG</code>. Arbitrary GLSL strings from external callers are rejected before touching the GPU, and intermediate shader objects are deleted immediately after program linking.</p>
+<pre><code class="language-ts">import { createGraphicsBackend, FOUNDATION_SHADER_ID } from "@edinstvo/sense-graphics";
+
+const backend = createGraphicsBackend({
+  canvas,
+  fallbackElement,
+  initialQuality: "high",
+});
+
+backend.init();
+backend.renderFrame({
+  timeSec: 1.25,
+  seed: 42,
+  semantic: state,
+  programId: FOUNDATION_SHADER_ID,
+});</code></pre>
+
+<h2 data-since="0.1.0">Adaptive 60/30 FPS &amp; context recovery</h2>
+<table>
+  <tr><th>Mechanism</th><th>Behavior</th></tr>
+  <tr><td>Quality tiers</td><td>Automatic hysteresis between <code>high</code> (60 FPS, 5 FBM octaves), <code>medium</code> (60 FPS, 4 octaves) and <code>low</code> (30 FPS, 3 octaves, capped DPR).</td></tr>
+  <tr><td>Context loss</td><td>Listens to <code>webglcontextlost</code> / <code>webglcontextrestored</code>, invalidates GPU handles and recompiles trusted programs cleanly.</td></tr>
+  <tr><td>CSS fallback</td><td>Activates automatically when WebGL2 is unavailable or after repeated unrecoverable GPU faults.</td></tr>
+  <tr><td>Resource registry</td><td>Tracks all buffers, VAOs and textures with explicit <code>dispose()</code> to prevent GPU leaks.</td></tr>
+</table>

@@ -1,0 +1,23 @@
+<!-- lead: Строгие границы пакетов, AST-проверка зависимостей и полная изоляция ядра от UI-фреймворков. -->
+<p>Edinstvo Sense отделяет независимый аудиовизуальный движок (<strong>Sense Engine</strong>) от хост-приложений (таких как <strong>«Истина»</strong> и <strong>Sense Studio</strong>). Границы пакетов проверяются автоматически с помощью AST-анализа импортов в CI.</p>
+
+<h2>Граф зависимостей пакетов</h2>
+<pre><code class="language-text">packages/semantic   (ноль внутренних зависимостей)
+       ▲
+       ├── packages/scenes    (SceneV1, таймлайн, миграции)
+       ├── packages/runtime   (FSM, SessionGate, SyncCoordinator)
+       ├── packages/graphics  (WebGL2-бэкенд, доверенные шейдеры, качество, фоллбэк)
+       ▼
+packages/sdk        (createPublicEngine, публичный фасад и операционные лимиты)</code></pre>
+
+<h2>Архитектурные инварианты</h2>
+<ul>
+  <li><strong>Клиентское исполнение:</strong> весь синтез, шейдинг и расчёт состояния выполняются на устройстве пользователя — серверные мощности для рендера не нужны.</li>
+  <li><strong>Независимость от фреймворков:</strong> пакеты ядра не импортируют React, Vue, Svelte или DOM-библиотеки вёрстки.</li>
+  <li><strong>Запрет недоверенных шейдеров:</strong> WebGL2-программы загружаются только из замороженного реестра <code>TRUSTED_SHADER_CATALOG</code>.</li>
+  <li><strong>Постквантовая криптография (ADR-0003):</strong> при любом использовании криптографии применяются стандарты NIST PQC (<code>ML-KEM</code>, <code>ML-DSA</code>, <code>SLH-DSA</code>) либо гибридные постквантовые схемы.</li>
+</ul>
+
+<h2>Проверка границ</h2>
+<pre><code class="language-bash">npm --prefix docs/architecture test</code></pre>
+<p>AST-верификатор отклоняет циклические импорты, запрещённые межслойные ссылки и любую утечку кода хост-приложения в пакеты ядра.</p>

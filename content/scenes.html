@@ -1,0 +1,18 @@
+<p><code>packages/scenes</code> defines the versioned <code>SceneV1</code> contract for storing, migrating, interpolating and reproducing audiovisual scenes across sessions.</p>
+
+<h2 data-since="0.1.0">SceneV1 &amp; timeline interpolation</h2>
+<p>A scene combines a profile identifier, deterministic seed, base semantic state and an optional ordered <code>timeline</code> of keyframes. Evaluating the scene at any timestamp <code>tMs</code> yields an exact, reproducible semantic snapshot.</p>
+<pre><code class="language-ts">import { exportScene, importScene, evaluateSceneAt } from "@edinstvo/sense-scenes";
+
+const raw = exportScene(sceneV1);
+const restored = importScene(raw);
+if (restored.ok) {
+  const snapshot = evaluateSceneAt(restored.value, 12_500);
+}</code></pre>
+
+<h2 data-since="0.1.0">Migrations &amp; ephemerality</h2>
+<ul>
+  <li><strong>Automatic <code>v0 → v1</code> migration:</strong> legacy payloads are upgraded cleanly during <code>importScene</code> with strict schema and bounds validation.</li>
+  <li><strong>Ephemeral scenes:</strong> scenes marked ephemeral can run in-memory without persisting user session state.</li>
+  <li><strong>Reproducibility evaluator:</strong> verifies that identical seeds, profiles and timestamps produce identical output states across runs.</li>
+</ul>

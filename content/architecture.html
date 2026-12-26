@@ -1,0 +1,22 @@
+<p>Edinstvo Sense separates the core audiovisual engine (<strong>Sense Engine</strong>) from host applications (such as <strong>Istina</strong> and <strong>Sense Studio</strong>). Package boundaries are enforced mechanically via AST import checks in CI.</p>
+
+<h2>Package dependency graph</h2>
+<pre><code class="language-text">packages/semantic   (zero internal deps)
+       ▲
+       ├── packages/scenes    (SceneV1, timeline, migrations)
+       ├── packages/runtime   (FSM, SessionGate, SyncCoordinator)
+       ├── packages/graphics  (WebGL2 backend, trusted shaders, quality, fallback)
+       ▼
+packages/sdk        (createPublicEngine, public facade &amp; operational limits)</code></pre>
+
+<h2>Design invariants</h2>
+<ul>
+  <li><strong>Client-side execution:</strong> all synthesis, shading and state evaluation execute locally in the browser — server compute is not required for rendering.</li>
+  <li><strong>Zero UI framework lock-in:</strong> engine packages never import React, Vue, Svelte or DOM layout libraries.</li>
+  <li><strong>No untrusted shaders:</strong> WebGL2 programs are loaded exclusively from the frozen <code>TRUSTED_SHADER_CATALOG</code>.</li>
+  <li><strong>Post-quantum cryptography (ADR-0003):</strong> any future cryptographic signing, key exchange or persistence must use NIST PQC standards (<code>ML-KEM</code>, <code>ML-DSA</code>, <code>SLH-DSA</code>) or hybrid PQC schemes.</li>
+</ul>
+
+<h2>Boundary verification</h2>
+<pre><code class="language-bash">npm --prefix docs/architecture test</code></pre>
+<p>The AST verifier rejects circular imports, forbidden cross-layer references and any leakage of host-app code into core packages.</p>

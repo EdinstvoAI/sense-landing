@@ -1,0 +1,47 @@
+<!-- lead: Детерминированный клиентский аудиовизуальный движок для живой WebGL2-графики и синхронизированного Web Audio. -->
+<p><strong>Edinstvo Sense</strong> — детерминированный клиентский аудиовизуальный движок на строгом TypeScript. Он управляет WebGL2-графикой и синхронизированным звуком из единого семантического состояния из 11 параметров — без привязки к UI-фреймворкам.</p>
+
+<div class="sense-stage" data-sense-stage>
+  <div class="sense-canvas-wrap">
+    <canvas aria-label="Живой предпросмотр WebGL2-шейдера Edinstvo Sense"></canvas>
+    <div class="sense-badge"><span class="sense-dot"></span><span>sense.graphics.foundation.v1 · WebGL2</span></div>
+  </div>
+  <div class="sense-toolbar">
+    <div class="sense-profiles" role="group" aria-label="Семантические профили">
+      <button class="sense-profile-btn" type="button" data-profile="calm" aria-pressed="true">calm</button>
+      <button class="sense-profile-btn" type="button" data-profile="mist" aria-pressed="false">mist</button>
+      <button class="sense-profile-btn" type="button" data-profile="warm" aria-pressed="false">warm</button>
+      <button class="sense-profile-btn" type="button" data-profile="focus" aria-pressed="false">focus</button>
+    </div>
+    <div class="sense-sliders">
+      <label class="sense-slider"><span>energy</span><output>0.42</output><input type="range" min="0" max="1" step="0.01" data-param="energy"></label>
+      <label class="sense-slider"><span>warmth</span><output>0.12</output><input type="range" min="0" max="1" step="0.01" data-param="warmth"></label>
+      <label class="sense-slider"><span>depth</span><output>0.62</output><input type="range" min="0" max="1" step="0.01" data-param="depth"></label>
+      <label class="sense-slider"><span>tension</span><output>0.18</output><input type="range" min="0" max="1" step="0.01" data-param="tension"></label>
+      <label class="sense-slider"><span>motion</span><output>0.35</output><input type="range" min="0" max="1" step="0.01" data-param="motion"></label>
+    </div>
+  </div>
+</div>
+
+<div class="start">
+  <a class="primary" href="installation/">Быстрый старт</a>
+  <a href="graphics/">Графика и WebGL2</a>
+  <code>git clone https://github.com/EdinstvoAI/sense.git</code>
+</div>
+
+<h2 data-since="0.1.0">Что вошло в v{{version}}</h2>
+<table>
+  <tr><th>Пакет</th><th>Реализованные возможности</th></tr>
+  <tr><td><code>packages/semantic</code></td><td>11 нормализованных параметров, 7 выразительных профилей, матрица из 77 комбинаций и детерминированный <code>variation</code>.</td></tr>
+  <tr><td><code>packages/runtime</code></td><td>10-состояний FSM, 64/32-битные атомарные <code>SessionGate</code> и <code>SyncCoordinator</code>, таймлайн на 30 минут и grace-период <code>500 + 500 мс</code>.</td></tr>
+  <tr><td><code>packages/scenes</code></td><td>Версионируемый формат <code>SceneV1</code>, интерполяция ключевых кадров, миграции <code>v0 → v1</code>, JSON-экспорт/импорт и оценка воспроизводимости.</td></tr>
+  <tr><td><code>packages/sdk</code></td><td>Фасад <code>createPublicEngine</code>, кросс-реалм валидация лимитов, <code>LoadDiagnostics</code> и политика постквантовой криптографии NIST PQC (ADR-0003).</td></tr>
+  <tr><td><code>packages/graphics</code></td><td>WebGL2-бэкенд, доверенные GLSL ES 3.00 шейдеры шёлка, адаптивный контроллер 60/30 FPS, CSS-фоллбэк и восстановление после <code>WEBGL_lose_context</code>.</td></tr>
+</table>
+
+<div class="cards">
+  <a href="semantic-model/"><b>Семантическая модель</b><span>11 параметров и 7 профилей управляют графикой и звуком по единому контракту.</span></a>
+  <a href="lifecycle/"><b>Жизненный цикл и синхронизация</b><span>Атомарный SessionGate, 10-состояний FSM и адаптивный grace-период.</span></a>
+  <a href="scenes/"><b>Сцены и таймлайн</b><span>Детерминированное хранение SceneV1, миграции и интерполяция таймлайна.</span></a>
+  <a href="graphics/"><b>Графика и WebGL2</b><span>Доверенные шейдеры шёлка, адаптивный FPS и плавный CSS-фоллбэк.</span></a>
+</div>

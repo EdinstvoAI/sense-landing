@@ -1,0 +1,33 @@
+{
+  "ui": {
+    "Search": "Поиск",
+    "Copy": "Копировать",
+    "Previous": "Назад",
+    "Next": "Дальше",
+    "On this page": "На странице",
+    "Links": "Ссылки",
+    "Menu": "Меню",
+    "Close": "Закрыть",
+    "Get started": "Начать",
+    "Search the docs": "Поиск по документации",
+    "Getting started": "Быстрый старт",
+    "Core engine": "Ядро движка",
+    "Reference": "Справочник",
+    "Introduction": "Введение",
+    "Quick Start": "Установка и запуск",
+    "Architecture": "Архитектура",
+    "Semantic Model": "Семантическая модель",
+    "Lifecycle & Sync": "Жизненный цикл и синхронизация",
+    "Scenes & Timeline": "Сцены и таймлайн",
+    "Graphics & WebGL2": "Графика и WebGL2",
+    "Public SDK": "Публичный SDK",
+    "Roadmap & Contributing": "Дорожная карта и вклад",
+    "Changelog": "Архив версий",
+    "Docs": "Документация",
+    "Copy page": "Копировать страницу",
+    "Copied": "Скопировано",
+    "Back to top": "Наверх",
+    "Source": "Исходник",
+    "Ready": "Готово"
+  }
+}

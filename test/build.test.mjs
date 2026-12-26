@@ -1,0 +1,64 @@
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync, existsSync, statSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { test } from "node:test";
+import { execFileSync } from "node:child_process";
+
+test("все разделы v0.1.0 доступны на EN и RU и проиндексированы в search.json", () => {
+  for (const language of ["en", "ru"]) {
+    const prefix = language === "ru" ? "ru/docs" : "docs";
+    const search = JSON.parse(readFileSync(`dist/${prefix}/search.json`, "utf8"));
+    for (const topic of ["installation", "architecture", "semantic-model", "lifecycle", "scenes", "graphics", "sdk", "roadmap", "changelog"]) {
+      const html = readFileSync(`dist/${prefix}/${topic}/index.html`, "utf8");
+      assert.ok(html.includes(`<html lang="${language}"`), `${prefix}/${topic}: lang mismatch`);
+      assert.ok(search.some((entry) => entry.url.endsWith(`/${topic}/`)), `${prefix}/${topic}: missing from search.json`);
+    }
+    const landing = readFileSync(language === "ru" ? "dist/ru/index.html" : "dist/index.html", "utf8");
+    assert.ok(landing.includes("v0.1.0"), `${language} landing missing version chip`);
+    assert.ok(landing.includes("data-docs-wave"), `${language} landing missing WebGL2 wave trigger`);
+  }
+});
+
+test("все внутренние ссылки и ассеты в dist/ существуют", () => {
+  const walk = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((entry) => entry.isDirectory() ? walk(join(dir, entry.name)) : [join(dir, entry.name)]);
+  const root = resolve("dist");
+  for (const file of walk("dist").filter((file) => file.endsWith(".html"))) {
+    const html = readFileSync(file, "utf8");
+    const page = new URL(file.replace(/^dist/, ""), "https://sense.test");
+    for (const [, reference] of html.matchAll(/<(?:a|script|link|img|source)\b[^>]*?\b(?:href|src)="([^"<>]+)"/g)) {
+      const url = new URL(reference.replaceAll("&amp;", "&"), page);
+      if (url.origin !== page.origin) continue;
+      let target = join(root, decodeURIComponent(url.pathname));
+      if (existsSync(target) && statSync(target).isDirectory()) target = join(target, "index.html");
+      assert.ok(existsSync(target), `${file}: сломанная ссылка ${reference}`);
+    }
+  }
+});
+
+test("llms.txt и llms-full.txt содержат ключевые API v0.1.0", () => {
+  const full = readFileSync("dist/llms-full.txt", "utf8");
+  for (const token of ["createPublicEngine", "SceneV1", "SessionGate", "FOUNDATION_SHADER_ID", "TRUSTED_SHADER_CATALOG", "NIST PQC"]) {
+    assert.ok(full.includes(token), `llms-full.txt missing ${token}`);
+  }
+});
+
+test("клиентские JS-скрипты проходят синтаксическую проверку node --check", () => {
+  for (const script of ["public/silk.js", "public/wave.js", "public/landing.js", "public/site.js", "public/chrome.js", "public/router.js", "public/sense-preview.js"]) {
+    execFileSync(process.execPath, ["--check", script]);
+  }
+});
+
+test("каждая страница документации имеет полный сайдбар и ровно один активный пункт", () => {
+  for (const prefix of ["docs", "ru/docs"]) {
+    for (const topic of ["", "graphics/", "sdk/", "changelog/"]) {
+      const html = readFileSync(`dist/${prefix}/${topic}index.html`, "utf8");
+      const sidebar = html.match(/<aside class="sidebar"[^>]*>([\s\S]*?)<\/aside>/)[1];
+      for (const target of ["installation", "architecture", "semantic-model", "lifecycle", "scenes", "graphics", "sdk", "changelog"]) {
+        assert.ok(sidebar.includes(`/${target}/`), `${prefix}/${topic}: missing ${target} in sidebar`);
+      }
+      assert.equal((sidebar.match(/aria-current="page"/g) ?? []).length, 1);
+      assert.ok(html.includes('class="version"'));
+      assert.ok(html.includes('class="ver-chip"'));
+    }
+  }
+});

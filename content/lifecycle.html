@@ -1,0 +1,17 @@
+<p><code>packages/runtime</code> coordinates engine initialization, playback, pause, recovery and disposal through a deterministic <strong>10-state finite state machine</strong> and atomic cross-thread synchronization.</p>
+
+<h2 data-since="0.1.0">10-state lifecycle FSM</h2>
+<p>Every transition is explicitly validated. Illegal transitions (for example, starting playback before initialization or mutating a disposed session) return a typed <code>EngineError</code> without corrupting internal state.</p>
+<pre><code class="language-text">uninitialized → initializing → ready → starting → running
+                                 ▲                   │
+                              stopped ◄── stopping ◄─┼──► paused
+                                                     │
+                                              recovering / failed / disposed</code></pre>
+
+<h2 data-since="0.1.0">64/32-bit atomic SessionGate &amp; SyncCoordinator</h2>
+<p>To keep graphics and audio locked in phase across workers and browsers without locking up the main thread:</p>
+<ul>
+  <li><strong>Universal 64-bit / 32-bit atomics:</strong> uses <code>BigInt64Array</code> where available and transparently falls back to paired 32-bit <code>Int32Array</code> atomic words on environments without 64-bit atomics.</li>
+  <li><strong>30-minute timeline budget:</strong> monotonic session clock supporting continuous scenes up to <code>1,800,000 ms</code> with deterministic seek and pause compensation.</li>
+  <li><strong>Dynamic <code>500 + 500 ms</code> grace extensions:</strong> atomic operations start with a <code>500 ms</code> base window, release immediately once work finishes, and automatically grant a <code>+500 ms</code> extension under high load so active work is never torn down mid-flight.</li>
+</ul>
