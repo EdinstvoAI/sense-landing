@@ -3,7 +3,7 @@ import { dirname, join } from "node:path";
 
 const dist = "dist";
 const base = (process.env.BASE ?? "").replace(/\/$/, "");
-const siteUrl = (process.env.SITE_URL ?? "https://edinstvoai.github.io/sense-landing").replace(/\/$/, "");
+const siteUrl = (process.env.SITE_URL ?? "https://sense.makark.ru").replace(/\/$/, "");
 const github = "https://github.com/EdinstvoAI/sense";
 const version = JSON.parse(readFileSync("package.json", "utf8")).version;
 const ruData = JSON.parse(readFileSync("content/ru.json", "utf8"));

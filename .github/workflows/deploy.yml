@@ -22,10 +22,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm run build
+      - run: npm test
         env:
-          BASE: /sense-landing
-          SITE_URL: https://edinstvoai.github.io/sense-landing
+          BASE: ""
+          SITE_URL: https://sense.makark.ru
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
