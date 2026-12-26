@@ -297,8 +297,8 @@ function renderLanding(language) {
   const installCmd = "git clone https://github.com/EdinstvoAI/sense.git";
 
   const headline = isRu
-    ? `Аудиовизуальный движок на <span class="rs-webgl"><img class="webgl-logo" src="${base}/webgl.svg" alt="WebGL"></span>, без фреймворков.`
-    : `Deterministic <span class="rs-webgl"><img class="webgl-logo" src="${base}/webgl.svg" alt="WebGL"></span> audiovisual engine, zero frameworks.`;
+    ? `Аудиовизуальный движок на <span class="rs-webgl"><img class="webgl-logo" src="${base}/webgl.svg?v=2" alt="WebGL"></span>, без фреймворков.`
+    : `Deterministic <span class="rs-webgl"><img class="webgl-logo" src="${base}/webgl.svg?v=2" alt="WebGL"></span> audiovisual engine, zero frameworks.`;
 
   const lead = isRu
     ? `Клиентский WebGL2 и Web Audio движок на строгом TypeScript. 7 пакетов, ноль фреймворков.`

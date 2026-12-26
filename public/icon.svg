@@ -1,15 +1,29 @@
 <svg width="489" height="489" viewBox="0 0 489 489" fill="none" xmlns="http://www.w3.org/2000/svg">
-<g clip-path="url(#clip0_sense_icon)">
-<path d="M0 154C0 68.9481 68.9481 0 154 0H335C420.052 0 489 68.9481 489 154V335C489 420.052 420.052 489 335 489H154C68.9481 489 0 420.052 0 335V154Z" fill="#F9F9F9"/>
-<rect width="489" height="489" fill="#F9F9F9"/>
-<rect x="73" y="74" width="342" height="342" rx="171" fill="#FF5454" fill-opacity="0.2"/>
-<rect x="134" y="134" width="221" height="221" rx="110.5" fill="#FF5454" fill-opacity="0.2"/>
-<rect x="183" y="184" width="122" height="122" rx="61" fill="#FF5454" fill-opacity="0.2"/>
-<rect x="204" y="205" width="80" height="80" rx="40" fill="#FF5454" fill-opacity="0.2"/>
-</g>
 <defs>
-<clipPath id="clip0_sense_icon">
-<path d="M0 154C0 68.9481 68.9481 0 154 0H335C420.052 0 489 68.9481 489 154V335C489 420.052 420.052 489 335 489H154C68.9481 489 0 420.052 0 335V154Z" fill="#F9F9F9"/>
-</clipPath>
+  <clipPath id="clip_squircle">
+    <path d="M0 154C0 68.9481 68.9481 0 154 0H335C420.052 0 489 68.9481 489 154V335C489 420.052 420.052 489 335 489H154C68.9481 489 0 420.052 0 335V154Z"/>
+  </clipPath>
+  <clipPath id="clip_orb">
+    <circle cx="244" cy="245" r="171"/>
+  </clipPath>
+  <radialGradient id="orb_base" cx="50%" cy="50%" r="50%">
+    <stop offset="0%" stop-color="#FF5454" stop-opacity="0.58"/>
+    <stop offset="32%" stop-color="#FF5454" stop-opacity="0.34"/>
+    <stop offset="68%" stop-color="#FF5454" stop-opacity="0.16"/>
+    <stop offset="88%" stop-color="#FF5454" stop-opacity="0.24"/>
+    <stop offset="100%" stop-color="#FF5454" stop-opacity="0.46"/>
+  </radialGradient>
+  <filter id="orb_blur" x="-30%" y="-30%" width="160%" height="160%">
+    <feGaussianBlur stdDeviation="24"/>
+  </filter>
 </defs>
+<g clip-path="url(#clip_squircle)">
+  <rect width="489" height="489" fill="#F9F9F9"/>
+  <g clip-path="url(#clip_orb)">
+    <circle cx="244" cy="245" r="171" fill="url(#orb_base)"/>
+    <circle cx="244" cy="245" r="110.5" fill="#FF5454" fill-opacity="0.24" filter="url(#orb_blur)"/>
+    <circle cx="244" cy="245" r="61" fill="#FF5454" fill-opacity="0.26" filter="url(#orb_blur)"/>
+    <circle cx="244" cy="245" r="40" fill="#FF5454" fill-opacity="0.28" filter="url(#orb_blur)"/>
+  </g>
+</g>
 </svg>

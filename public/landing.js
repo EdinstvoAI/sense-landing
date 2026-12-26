@@ -40,20 +40,41 @@ if (iconEl) {
     curX += (targetX - curX) * 0.1;
     curY += (targetY - curY) * 0.1;
     const t = now * 0.0014;
+    const pulse = reduced ? 1 : 1 + 0.03 * Math.sin(t);
 
     ctx.clearRect(0, 0, 256, 256);
     ctx.fillStyle = "#f9f9f9";
     ctx.fillRect(0, 0, 256, 256);
 
-    for (const ring of rings) {
-      const pulse = reduced ? 1 : 1 + 0.045 * Math.sin(t + ring.phase);
-      const cx = 128 + curX * ring.parallax;
-      const cy = 128 + curY * ring.parallax;
+    const orbR = 89.5;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(128, 128, orbR, 0, Math.PI * 2);
+    ctx.clip();
+
+    // Base soft coral-pink sphere with luminous rim (1-to-1 with Figma Frame 2)
+    const cx = 128 + curX * 8;
+    const cy = 128 + curY * 8;
+    const grad = ctx.createRadialGradient(cx, cy, 4, 128, 128, orbR);
+    grad.addColorStop(0, "rgba(255, 84, 84, 0.56)");
+    grad.addColorStop(0.32, "rgba(255, 84, 84, 0.34)");
+    grad.addColorStop(0.68, "rgba(255, 84, 84, 0.15)");
+    grad.addColorStop(0.88, "rgba(255, 84, 84, 0.24)");
+    grad.addColorStop(1, "rgba(255, 84, 84, 0.46)");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 256, 256);
+
+    // Soft blurred inner breathing core
+    ctx.filter = "blur(14px)";
+    for (const ring of rings.slice(1)) {
+      const rPulse = reduced ? 1 : 1 + 0.05 * Math.sin(t + ring.phase);
       ctx.beginPath();
-      ctx.arc(cx, cy, ring.r * pulse, 0, Math.PI * 2);
-      ctx.fillStyle = "rgba(255, 84, 84, 0.2)";
+      ctx.arc(128 + curX * ring.parallax, 128 + curY * ring.parallax, ring.r * rPulse * pulse, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(255, 84, 84, 0.24)";
       ctx.fill();
     }
+    ctx.filter = "none";
+    ctx.restore();
 
     if (!reduced) requestAnimationFrame(draw);
   };
