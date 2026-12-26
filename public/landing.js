@@ -106,6 +106,7 @@ document.addEventListener("click", (e) => {
     toggleThemeWithWave(themeBtn, () => {
       root.dataset.theme = next;
       root.dataset.mode = next;
+      try { localStorage.setItem("theme", next); } catch {}
     });
   }
 });

@@ -1608,8 +1608,8 @@ main:focus { outline: none; }
   gap: 6px;
 }
 .sense-profile-btn {
-  padding: 5px 10px;
-  border-radius: 8px;
+  padding: 5px 12px;
+  border-radius: 999px;
   border: 1px solid var(--line);
   background: var(--bg);
   color: var(--muted);
@@ -1677,3 +1677,27 @@ main:focus { outline: none; }
   text-decoration: none;
 }
 .toc-links a:hover { color: var(--text); }
+
+/* Fully rounded pill buttons across docs */
+.copy,
+.copy-page,
+.start a,
+.sidebar-pill,
+.sense-profile-btn,
+.tool,
+.search-open,
+.version {
+  border-radius: 999px !important;
+}
+.copy-page {
+  padding: 5px 12px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 12px;
+  transition: color .18s, border-color .18s, background .18s;
+}
+.copy-page:hover {
+  color: var(--text);
+  border-color: var(--line-strong);
+}

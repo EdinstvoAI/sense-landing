@@ -262,14 +262,9 @@ export async function launchDocsWave(href, originX, originY, triggerEl) {
 
   function swapToDocs() {
     swapped = true;
-    try {
-      const savedTheme = localStorage.getItem("docs_theme");
-      document.documentElement.dataset.theme = savedTheme || "dark";
-      document.documentElement.dataset.mode = document.documentElement.dataset.theme;
-    } catch {
-      document.documentElement.dataset.theme = "dark";
-      document.documentElement.dataset.mode = "dark";
-    }
+    const currentTheme = document.documentElement.dataset.theme || "light";
+    document.documentElement.dataset.theme = currentTheme;
+    document.documentElement.dataset.mode = currentTheme;
     for (const link of document.head.querySelectorAll('link[rel="stylesheet"]')) {
       if (link.getAttribute("href")?.includes("landing.css")) link.remove();
     }

@@ -162,7 +162,7 @@ function renderDocsPage(page, index, language) {
   });
 
   const html = `<!doctype html>
-<html lang="${language}" data-theme="dark" data-mode="dark">
+<html lang="${language}" data-theme="light" data-mode="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -187,7 +187,7 @@ function renderDocsPage(page, index, language) {
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script type="application/ld+json">${jsonLd}</script>
-<script>try{const t=localStorage.getItem("docs_theme");if(t==="light"||t==="dark"){document.documentElement.dataset.theme=t;document.documentElement.dataset.mode=t;}}catch{}</script>
+<script>try{const t=localStorage.getItem("theme");if(t==="light"||t==="dark"){document.documentElement.dataset.theme=t;document.documentElement.dataset.mode=t;}}catch{}</script>
 <link rel="stylesheet" href="${base}/site.css">
 </head>
 <body data-home="${docsHome}" data-base="${base}">
@@ -354,6 +354,7 @@ function renderLanding(language) {
 <link rel="alternate" type="text/markdown" title="LLMs complete documentation" href="${siteUrl}/llms-full.txt">
 <link rel="icon" type="image/svg+xml" href="${base}/icon.svg">
 <script type="application/ld+json">${jsonLd}</script>
+<script>try{const t=localStorage.getItem("theme");if(t==="light"||t==="dark"){document.documentElement.dataset.theme=t;document.documentElement.dataset.mode=t;}}catch{}</script>
 <link rel="stylesheet" href="${base}/landing.css">
 </head>
 <body class="rs-page" data-base="${base}">
