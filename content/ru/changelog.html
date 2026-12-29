@@ -1,10 +1,22 @@
 <!-- lead: История релизов и ключевых вех Edinstvo Sense. -->
 <p>Архив релизов <strong>Edinstvo Sense</strong>. Установить любую версию: <code>npm i @edinstvo/sense@&lt;version&gt;</code>.</p>
 
+<h2>v0.3.1</h2>
+<div class="release-meta">
+  <span class="release-date">30 дек 2026</span>
+  <span class="release-tag is-latest">Актуальная</span>
+  <a href="https://www.npmjs.com/package/@edinstvo/sense/v/0.3.1" target="_blank" rel="noopener">npm ↗</a>
+  <a href="https://github.com/EdinstvoAI/sense/releases/tag/v0.3.1" target="_blank" rel="noopener">GitHub Release ↗</a>
+</div>
+<ul>
+  <li><strong>Производительность и нагрузочные тесты (#11):</strong> добавлены автоматические бенчмарки <code>performance.test.cjs</code> (5000 аудио-квантов всех 5 инструментов, 20 полных циклов жизненного цикла с нулевыми утечками, 30-минутный бенчмарк и деградация 60/30 FPS) и <code>docs/PERFORMANCE.md</code>.</li>
+  <li><strong>Комплексный аудит безопасности (#13):</strong> добавлены fuzz-, динамический и статический аудиты <code>security.test.cjs</code> (prototype pollution, прокси/геттеры, DoS-лимиты, белые списки шейдеров/аудио, 0 runtime-зависимостей, проверка NIST PQC ADR-0003) и отчёт <code>docs/SECURITY-AUDIT.md</code>.</li>
+  <li><strong>Живой Конструктор (#12):</strong> интерактивный WebGL2 + <code>AudioWorklet</code> playground доступен на <code>/ru/docs/playground/</code>. Все 13 базовых задач (#1–#13) закрыты (<code>135/135</code> тестов).</li>
+</ul>
+
 <h2>v0.3.0</h2>
 <div class="release-meta">
   <span class="release-date">29 дек 2026</span>
-  <span class="release-tag is-latest">Актуальная</span>
   <a href="https://www.npmjs.com/package/@edinstvo/sense/v/0.3.0" target="_blank" rel="noopener">npm ↗</a>
   <a href="https://github.com/EdinstvoAI/sense/releases/tag/v0.3.0" target="_blank" rel="noopener">GitHub Release ↗</a>
 </div>

@@ -1,9 +1,21 @@
 <p>Release history for <strong>Edinstvo Sense</strong>. Install any release via <code>npm i @edinstvo/sense@&lt;version&gt;</code>.</p>
 
+<h2>v0.3.1</h2>
+<div class="release-meta">
+  <span class="release-date">30 Dec 2026</span>
+  <span class="release-tag is-latest">Latest</span>
+  <a href="https://www.npmjs.com/package/@edinstvo/sense/v/0.3.1" target="_blank" rel="noopener">npm ↗</a>
+  <a href="https://github.com/EdinstvoAI/sense/releases/tag/v0.3.1" target="_blank" rel="noopener">GitHub Release ↗</a>
+</div>
+<ul>
+  <li><strong>Performance &amp; Stress Verification (#11):</strong> added automated benchmarks in <code>performance.test.cjs</code> (5,000 audio quanta across all 5 instruments, 20 full lifecycle cycles with 0 GPU/audio/session leaks, 30-minute timeline benchmark &amp; 60/30 FPS degradation) and Release Quality Gates in <code>docs/PERFORMANCE.md</code>.</li>
+  <li><strong>Comprehensive Security Audit (#13):</strong> added fuzz/dynamic/static audit suite in <code>security.test.cjs</code> (prototype pollution, proxies/getters, DoS limits, trusted shader/audio whitelists, 0 runtime dependencies, NIST PQC ADR-0003 compliance) and Threat Model + Residual Risk Report in <code>docs/SECURITY-AUDIT.md</code>.</li>
+  <li><strong>Live Playground (#12):</strong> interactive WebGL2 + <code>AudioWorklet</code> constructor deployed at <code>/docs/playground/</code>. All 13 initial issues (#1–#13) are complete (<code>135/135</code> tests passing).</li>
+</ul>
+
 <h2>v0.3.0</h2>
 <div class="release-meta">
   <span class="release-date">29 Dec 2026</span>
-  <span class="release-tag is-latest">Latest</span>
   <a href="https://www.npmjs.com/package/@edinstvo/sense/v/0.3.0" target="_blank" rel="noopener">npm ↗</a>
   <a href="https://github.com/EdinstvoAI/sense/releases/tag/v0.3.0" target="_blank" rel="noopener">GitHub Release ↗</a>
 </div>
