@@ -452,7 +452,7 @@ export async function switchLanguageSmoothly(href, mode = "docs", button = null)
         const nxtInput = doc.querySelector("dialog.search input");
         if (curInput && nxtInput) curInput.placeholder = nxtInput.placeholder;
         const newMain = document.querySelector("main");
-        if (newMain?.querySelector("[data-sense-stage]")) {
+        if (newMain?.querySelector("[data-sense-stage], [data-sense-playground]")) {
           const b = document.body.dataset.base ?? "";
           import(`${b}/sense-preview.js`).then((m) => m.mountSensePreviews?.(newMain)).catch(() => {});
         }

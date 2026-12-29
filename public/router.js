@@ -30,7 +30,7 @@ function saveScroll() {
 }
 
 async function prepare(main) {
-  if (!main?.querySelector("[data-sense-stage]")) return null;
+  if (!main?.querySelector("[data-sense-stage], [data-sense-playground]")) return null;
   previewModule ??= import(`${base}/sense-preview.js`);
   return previewModule;
 }

@@ -8,7 +8,7 @@ test("все разделы v0.1.0 доступны на EN и RU, без #-як
   for (const language of ["en", "ru"]) {
     const prefix = language === "ru" ? "ru/docs" : "docs";
     const search = JSON.parse(readFileSync(`dist/${prefix}/search.json`, "utf8"));
-    for (const topic of ["installation", "architecture", "semantic-model", "lifecycle", "scenes", "graphics", "visual-constructor", "audio", "instruments", "sdk", "ai-agents", "roadmap", "changelog"]) {
+    for (const topic of ["playground", "installation", "architecture", "semantic-model", "lifecycle", "scenes", "graphics", "visual-constructor", "audio", "instruments", "sdk", "ai-agents", "roadmap", "changelog"]) {
       const html = readFileSync(`dist/${prefix}/${topic}/index.html`, "utf8");
       assert.ok(html.includes(`<html lang="${language}"`), `${prefix}/${topic}: lang mismatch`);
       assert.ok(search.some((entry) => entry.url.endsWith(`/${topic}/`)), `${prefix}/${topic}: missing from search.json`);

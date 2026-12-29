@@ -1,0 +1,98 @@
+<!-- lead: Интерактивный конструктор Edinstvo Sense v0.3.0 вживую: WebGL2-слои, количество цветков, адаптивный размер области, 5 инструментов со слайд-басом и экспорт SceneV1. -->
+<p>Живой интерактивный конструктор прямо на базе подлинного <strong>@edinstvo/sense@0.3.0</strong>: реальный WebGL2-шейдер и <code>AudioWorklet</code> со слайд-басом и 4-аккордовой прогрессией. Комбинируйте фоны, пастельные мотивы, количество цветков, оптику, инструменты и размер области в реальном времени.</p>
+
+<div class="sense-pg" data-sense-playground>
+  <div class="sense-pg-top">
+    <div class="sense-pg-presets" role="group" aria-label="Пресеты">
+      <button type="button" data-pg-preset="peony" aria-pressed="true">Пионы ×3 · Felt Piano</button>
+      <button type="button" data-pg-preset="mist" aria-pressed="false">Туман · Поющая чаша</button>
+      <button type="button" data-pg-preset="glass" aria-pressed="false">Стекло · Калимба</button>
+      <button type="button" data-pg-preset="smoke" aria-pressed="false">Дым · Струнные</button>
+      <button type="button" data-pg-preset="bouquet" aria-pressed="false">Букет ×5 · Дождь и ветер</button>
+    </div>
+    <div class="sense-pg-actions">
+      <button class="sense-pg-audio" type="button" data-pg-audio aria-pressed="false">▶ Включить звук</button>
+      <button class="sense-pg-copy" type="button" data-pg-copy>Копировать SceneV1 JSON</button>
+    </div>
+  </div>
+
+  <div class="sense-pg-stage" data-pg-wrap data-aspect="16:9">
+    <canvas aria-label="Живой WebGL2 конструктор Edinstvo Sense v0.3.0"></canvas>
+    <div class="sense-badge"><span class="sense-dot"></span><span data-pg-status>botanical-bloom ×3 · felt-piano · 16:9</span></div>
+  </div>
+
+  <div class="sense-pg-grid">
+    <div class="sense-pg-group">
+      <span class="sense-pg-label">Фон (<code>background</code>)</span>
+      <div class="sense-pg-pills">
+        <button type="button" data-pg-bg="silk-veil">silk-veil</button>
+        <button type="button" data-pg-bg="mist-field">mist-field</button>
+        <button type="button" data-pg-bg="frosted-glass">frosted-glass</button>
+        <button type="button" data-pg-bg="deep-bloom">deep-bloom</button>
+      </div>
+    </div>
+
+    <div class="sense-pg-group">
+      <span class="sense-pg-label">Образ (<code>motif</code>)</span>
+      <div class="sense-pg-pills">
+        <button type="button" data-pg-motif="none">none</button>
+        <button type="button" data-pg-motif="botanical-bloom">botanical-bloom</button>
+        <button type="button" data-pg-motif="optical-mist">optical-mist</button>
+        <button type="button" data-pg-motif="infinite-glass">infinite-glass</button>
+        <button type="button" data-pg-motif="pastel-smoke">pastel-smoke</button>
+      </div>
+    </div>
+
+    <div class="sense-pg-group" data-pg-count-row>
+      <span class="sense-pg-label">Цветки (<code>motifCount</code>)</span>
+      <div class="sense-pg-pills">
+        <button type="button" data-pg-count="1">1</button>
+        <button type="button" data-pg-count="2">2</button>
+        <button type="button" data-pg-count="3">3</button>
+        <button type="button" data-pg-count="4">4</button>
+        <button type="button" data-pg-count="5">5</button>
+      </div>
+    </div>
+
+    <div class="sense-pg-group">
+      <span class="sense-pg-label">Оптика (<code>optics</code>)</span>
+      <div class="sense-pg-pills">
+        <button type="button" data-pg-optics="paper-grain">paper-grain</button>
+        <button type="button" data-pg-optics="chromatic-veil">chromatic-veil</button>
+        <button type="button" data-pg-optics="frosted-bloom">frosted-bloom</button>
+        <button type="button" data-pg-optics="clean-light">clean-light</button>
+      </div>
+    </div>
+
+    <div class="sense-pg-group">
+      <span class="sense-pg-label">Инструмент (Web Audio)</span>
+      <div class="sense-pg-pills">
+        <button type="button" data-pg-inst="felt-piano">felt-piano</button>
+        <button type="button" data-pg-inst="singing-bowl">singing-bowl</button>
+        <button type="button" data-pg-inst="kalimba-water">kalimba-water</button>
+        <button type="button" data-pg-inst="warm-strings">warm-strings</button>
+        <button type="button" data-pg-inst="rain-wind">rain-wind</button>
+      </div>
+    </div>
+
+    <div class="sense-pg-group">
+      <span class="sense-pg-label">Область (<code>setViewport</code>)</span>
+      <div class="sense-pg-pills">
+        <button type="button" data-pg-aspect="16:9">16:9 Широкий</button>
+        <button type="button" data-pg-aspect="1:1">1:1 Квадрат</button>
+        <button type="button" data-pg-aspect="9:16">9:16 Телефон</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="sense-pg-sliders">
+    <label class="sense-slider"><span>energy</span><output>0.62</output><input type="range" min="0" max="1" step="0.01" data-pg-param="energy"></label>
+    <label class="sense-slider"><span>warmth</span><output>0.85</output><input type="range" min="0" max="1" step="0.01" data-pg-param="warmth"></label>
+    <label class="sense-slider"><span>depth</span><output>0.55</output><input type="range" min="0" max="1" step="0.01" data-pg-param="depth"></label>
+    <label class="sense-slider"><span>motion</span><output>0.45</output><input type="range" min="0" max="1" step="0.01" data-pg-param="motion"></label>
+    <label class="sense-slider"><span>rhythm</span><output>0.40</output><input type="range" min="0" max="1" step="0.01" data-pg-param="rhythm"></label>
+    <label class="sense-slider"><span>organic</span><output>0.76</output><input type="range" min="0" max="1" step="0.01" data-pg-param="organic"></label>
+    <label class="sense-slider"><span>density</span><output>0.58</output><input type="range" min="0" max="1" step="0.01" data-pg-param="density"></label>
+    <label class="sense-slider"><span>valence</span><output>0.72</output><input type="range" min="0" max="1" step="0.01" data-pg-param="valence"></label>
+  </div>
+</div>

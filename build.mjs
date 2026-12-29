@@ -14,6 +14,7 @@ const sections = [
     icon: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 1.5L3 9h5l-1.5 5.5L13 7H8l1.5-5.5z"/></svg>',
     items: [
       { id: "index", title: "Overview", since: "0.3.0", lead: "What is shipped in Edinstvo Sense v0.3.0: 8 TypeScript packages, 3-layer pastel constructor, 5 instruments with slide-bass and single npm package." },
+      { id: "playground", title: "Playground", since: "0.3.0", lead: "Live WebGL2 + AudioWorklet constructor: mix backgrounds, pastel motifs, flower counts, optics, 5 instruments and viewport sizes." },
       { id: "installation", title: "Quick Start", since: "0.2.0", lead: "Install @edinstvo/sense from npm, wire WebGL2 + Web Audio and run all 128 verification tests." },
       { id: "architecture", title: "Architecture", since: "0.1.0", lead: "8-package dependency graph, AST boundary checks and client-side invariants." },
     ],

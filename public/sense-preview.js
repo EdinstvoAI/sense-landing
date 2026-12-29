@@ -1,4 +1,6 @@
 // Live interactive Edinstvo Sense WebGL2 Silk Preview (uses sense.graphics.foundation.v1 GLSL ES 3.00 shader)
+import { mountSensePlayground } from "./playground.js";
+
 const VERT = `#version 300 es
 precision highp float;
 layout(location = 0) in vec2 a_pos;
@@ -255,6 +257,10 @@ export function mountSensePreviews(container) {
       gl.deleteBuffer(buf);
       gl.deleteProgram(prog);
     });
+  }
+
+  for (const pg of container.querySelectorAll("[data-sense-playground]")) {
+    disposers.push(mountSensePlayground(pg));
   }
 
   return () => disposers.forEach((fn) => fn());
