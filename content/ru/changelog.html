@@ -1,10 +1,22 @@
 <!-- lead: История релизов и ключевых вех Edinstvo Sense. -->
 <p>Архив релизов <strong>Edinstvo Sense</strong>. Установить любую версию: <code>npm i @edinstvo/sense@&lt;version&gt;</code>.</p>
 
-<h2>v0.3.3</h2>
+<h2>v0.3.4</h2>
 <div class="release-meta">
   <span class="release-date">30 дек 2026</span>
   <span class="release-tag is-latest">Актуальная</span>
+  <a href="https://www.npmjs.com/package/@edinstvo/sense/v/0.3.4" target="_blank" rel="noopener">npm ↗</a>
+  <a href="https://github.com/EdinstvoAI/sense/releases/tag/v0.3.4" target="_blank" rel="noopener">GitHub Release ↗</a>
+</div>
+<ul>
+  <li><strong>Декларативная система слоёв (<code>LayerStackV1</code>, ADR-0012):</strong> добавлены <code>createLayerStack()</code>, <code>validateLayerStack()</code> и переключение на лету <code>graphics.setLayers(stack | null)</code> — до 8 слоёв (<code>gradient</code>, <code>shape: circle | ellipse | petal | stem | ring | wave</code>, <code>ribbon</code>, <code>glow</code>) с индивидуальным размытием краёв/глубины (<code>blur</code>), внутренним свечением (<code>glow</code>) и радиальной симметрией (<code>1..12</code>) за 1 draw call.</li>
+  <li><strong>Пакет оптических эффектов (<code>VisualEffectsV1</code>):</strong> добавлены <code>createVisualEffects()</code>, <code>validateVisualEffects()</code> и <code>graphics.setEffects(effects | null)</code> — аналоговое 35mm зерно с диффузией краёв (<code>grain</code>), мягкий оптический <code>bloom</code>, сглаживание <code>soften</code>, преломление рифлёного/матового стекла (<code>glass</code>), 4-лучевые звёздные блики (<code>starlight</code>) и <code>vignette</code> с сохранением в <code>SceneV1.composition</code>.</li>
+  <li><strong>Документация и Конструктор (Live):</strong> добавлен раздел <a href="../layers-effects/">Слои и эффекты</a> и живые слайдеры эффектов в <code>/ru/docs/playground/</code> (<code>140/140</code> тестов PASS).</li>
+</ul>
+
+<h2>v0.3.3</h2>
+<div class="release-meta">
+  <span class="release-date">30 дек 2026</span>
   <a href="https://www.npmjs.com/package/@edinstvo/sense/v/0.3.3" target="_blank" rel="noopener">npm ↗</a>
   <a href="https://github.com/EdinstvoAI/sense/releases/tag/v0.3.3" target="_blank" rel="noopener">GitHub Release ↗</a>
 </div>

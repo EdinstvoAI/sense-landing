@@ -92,6 +92,8 @@ export function mountSensePlayground(root) {
     thSecondary: gl.getUniformLocation(prog, "u_themeSecondary"),
     thHighlight: gl.getUniformLocation(prog, "u_themeHighlight"),
     thShadow: gl.getUniformLocation(prog, "u_themeShadow"),
+    ef0: gl.getUniformLocation(prog, "u_effects0"),
+    ef1: gl.getUniformLocation(prog, "u_effects1"),
   };
 
   function hexToRgb(hex) {
@@ -122,6 +124,15 @@ export function mountSensePlayground(root) {
       shadow: "#090403",
       grain: 0.45,
       contrast: 0.72,
+    },
+    effects: {
+      grain: 0.45,
+      bloom: 0.38,
+      soften: 0.45,
+      glass: 0.0,
+      starlight: 0.15,
+      vignette: 0.14,
+      colorBlend: 0.0,
     },
   };
 
@@ -278,6 +289,7 @@ export function mountSensePlayground(root) {
           contrast: state.theme.contrast,
         };
       }
+      comp.effects = { version: 1, ...state.effects };
       const sceneJson = JSON.stringify({
         version: 1,
         seed: state.seed,
@@ -296,6 +308,17 @@ export function mountSensePlayground(root) {
     const colorInput = e.target.closest("[data-pg-theme-color]");
     if (colorInput && root.contains(colorInput)) {
       state.theme[colorInput.dataset.pgThemeColor] = colorInput.value;
+      return;
+    }
+    const efInput = e.target.closest("[data-pg-effect]");
+    if (efInput && root.contains(efInput)) {
+      const k = efInput.dataset.pgEffect;
+      const v = Number(efInput.value);
+      if (Number.isFinite(v)) {
+        state.effects[k] = v;
+        const out = efInput.parentElement?.querySelector("output");
+        if (out) out.textContent = v.toFixed(2);
+      }
       return;
     }
     const input = e.target.closest("[data-pg-param]");
@@ -356,15 +379,20 @@ export function mountSensePlayground(root) {
         gl.uniform4f(u.thSurface, s[0], s[1], s[2], 1.0);
         gl.uniform4f(u.thPrimary, pr[0], pr[1], pr[2], state.theme.grain);
         gl.uniform4f(u.thSecondary, sc[0], sc[1], sc[2], state.theme.contrast);
-        gl.uniform4f(u.thHighlight, hi[0], hi[1], hi[2], 0.0);
+        gl.uniform4f(u.thHighlight, hi[0], hi[1], hi[2], state.effects.colorBlend);
         gl.uniform4f(u.thShadow, sh[0], sh[1], sh[2], 0.0);
       } else {
         gl.uniform4f(u.thSurface, 0, 0, 0, 0);
         gl.uniform4f(u.thPrimary, 0, 0, 0, 0.35);
         gl.uniform4f(u.thSecondary, 0, 0, 0, 0.55);
-        gl.uniform4f(u.thHighlight, 0, 0, 0, 0);
+        gl.uniform4f(u.thHighlight, 0, 0, 0, state.effects.colorBlend);
         gl.uniform4f(u.thShadow, 0, 0, 0, 0);
       }
+    }
+    if (u.ef0 && u.ef1) {
+      const ef = state.effects;
+      gl.uniform4f(u.ef0, ef.grain, ef.bloom, ef.soften, ef.glass);
+      gl.uniform4f(u.ef1, ef.starlight, ef.vignette, 1.0, 0.0);
     }
 
     gl.bindVertexArray(vao);

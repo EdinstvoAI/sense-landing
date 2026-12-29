@@ -29,6 +29,7 @@ const sections = [
       { id: "graphics", title: "Graphics & WebGL2", since: "0.1.0", lead: "packages/graphics: trusted GLSL ES 3.00 foundation, adaptive 60/30 FPS quality, CSS fallback and context recovery." },
       { id: "visual-constructor", title: "Visual Constructor", since: "0.3.0", lead: "3-layer visual constructor: 4 sculptural backgrounds, 4 motifs, motifCount (1..5), optics, live setComposition and responsive setViewport." },
       { id: "custom-themes", title: "Custom Themes", since: "0.3.3", lead: "Declarative VisualThemeV1: createVisualTheme(), 5 GPU color roles + grain & contrast, live setTheme() and SceneV1 JSON persistence." },
+      { id: "layers-effects", title: "Layers & Effects", since: "0.3.4", lead: "Declarative LayerStackV1 (1..8 layers with blur, glow, symmetry) and VisualEffectsV1 (analog grain, bloom, soften, glass refraction, starlight)." },
       { id: "audio", title: "Audio & DSP", since: "0.2.0", lead: "packages/audio: Web Audio API / AudioWorklet, zero-alloc DSP, adaptive quality and -1 dBFS fail-safe SafetyLimiter." },
       { id: "instruments", title: "Instruments & Music", since: "0.3.0", lead: "5 procedural instruments (felt-piano, singing-bowl, kalimba-water, warm-strings, rain-wind), slide-bass & 4-chord modal progression." },
     ],

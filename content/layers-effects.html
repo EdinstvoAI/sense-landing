@@ -1,0 +1,73 @@
+<p>Starting in <strong>v0.3.4</strong>, Edinstvo Sense includes a declarative <strong>Layer Stack (<code>LayerStackV1</code>)</strong> and a global <strong>Optical Effects Pack (<code>VisualEffectsV1</code>)</strong>. Build multi-layer meditative compositions (backgrounds, organic shapes with symmetry, glowing ribbons, radial glows) with per-layer edge dissolve, depth blur, subsurface glow, plus scene-wide analog film grain, soft bloom, fluted glass refraction, and 4-point starlight — all in 1 WebGL2 draw call and 0 GLSL code.</p>
+
+<h2 data-since="0.3.4">1. Optical Effects Pack (<code>createVisualEffects</code>)</h2>
+<p>Apply analog grain, optical bloom, edge softening, glass refraction, starlight sparkles, and vignette to <strong>any</strong> built-in motif, custom theme, or layer stack without recompiling shaders:</p>
+
+<pre><code class="language-ts">import { createGraphicsBackend, createVisualEffects } from "@edinstvo/sense";
+
+const effects = createVisualEffects({
+  grain: 0.72,      // analog 35mm film grain + airbrush edge diffusion (0..1)
+  bloom: 0.48,      // soft-knee milky optical bloom on bright areas (0..1)
+  soften: 0.65,     // edge softening &amp; atmospheric dissolve (0..1)
+  glass: 0.35,      // fluted/frosted glass refraction + sheen (0..1)
+  starlight: 0.45,  // delicate 4-point twinkling starlight sparkles (0..1)
+  vignette: 0.18,   // soft edge depth vignette (0..1)
+  colorBlend: 0.78, // optional liquid color fusion between overlapping objects/layers (0..1, default 0)
+});
+
+if (effects.ok) {
+  graphics.setEffects(effects.value);
+}
+
+// Reset back to engine defaults:
+graphics.setEffects(null);</code></pre>
+
+<h2 data-since="0.3.4">2. Declarative Layer Stack (<code>createLayerStack</code>)</h2>
+<p>Compose up to <strong>8 layers</strong> in bottom-to-top order. Each layer accepts hex (<code>#RGB</code>/<code>#RRGGBB</code>) or normalized <code>[r, g, b]</code> colors, per-layer <code>blur</code> (edge-dissolve / depth-blur), <code>glow</code> (subsurface glow), and radial <code>symmetry</code> (<code>1..12</code>).</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Layer <code>kind</code></th>
+      <th>Subtypes / Key fields</th>
+      <th>Use case</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td><code>gradient</code></td><td><code>colorA</code>, <code>colorB</code>, <code>angle</code>, <code>scaleY</code></td><td>Atmospheric sky, deep space, warm pastel backdrops</td></tr>
+    <tr><td><code>shape</code></td><td><code>shape: "circle" | "ellipse" | "petal" | "stem" | "ring" | "wave"</code>, <code>symmetry: 1..12</code>, <code>blur</code>, <code>glow</code></td><td>Translucent dissolving petals, defocused stems, breathing rings, horizon hills</td></tr>
+    <tr><td><code>ribbon</code></td><td><code>scaleX</code>, <code>scaleY</code>, <code>angle</code>, <code>blur</code>, <code>glow</code></td><td>Luminous aurora trails, rainbow light sweeps, flowing silk bands</td></tr>
+    <tr><td><code>glow</code></td><td><code>scaleX</code>, <code>scaleY</code>, <code>blur</code>, <code>glow</code></td><td>Warm subsurface cores, atmospheric halos, soft light pockets</td></tr>
+  </tbody>
+</table>
+
+<h3>Example — Starlight Aurora + Dissolving Wave</h3>
+<pre><code class="language-ts">import { createLayerStack, createVisualEffects, exportScene } from "@edinstvo/sense";
+
+const layers = createLayerStack([
+  { kind: "gradient", scaleY: 1.25, colorA: "#132B52", colorB: "#3B74B8" },
+  { kind: "ribbon", x: -0.05, y: 0.02, scaleX: 1.05, scaleY: 0.22, angle: -0.52, blur: 0.62, glow: 0.75, colorA: "#B8F0E0", colorB: "#FF7048" },
+  { kind: "shape", shape: "wave", y: -0.36, scaleX: 1.25, scaleY: 0.34, blur: 0.62, glow: 0.35, colorA: "#E9E294", colorB: "#4F8F2D" },
+]).value;
+
+const effects = createVisualEffects({
+  grain: 0.78, bloom: 0.55, soften: 0.65, starlight: 0.88, vignette: 0.22,
+}).value;
+
+graphics.setLayers(layers);
+graphics.setEffects(effects);
+
+// Both layers &amp; effects persist canonically inside SceneV1.composition:
+const json = exportScene({
+  version: 1,
+  seed: 42,
+  context: { version: 1, profile: "fluid", parameters },
+  composition: {
+    background: "silk-veil",
+    motif: "none",
+    optics: "paper-grain",
+    instrument: "warm-strings",
+    layers,
+    effects,
+  },
+});</code></pre>

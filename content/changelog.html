@@ -1,9 +1,21 @@
 <p>Release history for <strong>Edinstvo Sense</strong>. Install any release via <code>npm i @edinstvo/sense@&lt;version&gt;</code>.</p>
 
-<h2>v0.3.3</h2>
+<h2>v0.3.4</h2>
 <div class="release-meta">
   <span class="release-date">30 Dec 2026</span>
   <span class="release-tag is-latest">Latest</span>
+  <a href="https://www.npmjs.com/package/@edinstvo/sense/v/0.3.4" target="_blank" rel="noopener">npm ↗</a>
+  <a href="https://github.com/EdinstvoAI/sense/releases/tag/v0.3.4" target="_blank" rel="noopener">GitHub Release ↗</a>
+</div>
+<ul>
+  <li><strong>Declarative Layer Stack (<code>LayerStackV1</code>, ADR-0012):</strong> added <code>createLayerStack()</code>, <code>validateLayerStack()</code>, and live <code>graphics.setLayers(stack | null)</code> supporting up to 8 layers (<code>gradient</code>, <code>shape: circle | ellipse | petal | stem | ring | wave</code>, <code>ribbon</code>, <code>glow</code>) with per-layer edge dissolve/depth blur (<code>blur</code>), subsurface glow (<code>glow</code>), and radial <code>symmetry</code> (<code>1..12</code>) in 1 draw call.</li>
+  <li><strong>Optical Effects Pack (<code>VisualEffectsV1</code>):</strong> added <code>createVisualEffects()</code>, <code>validateVisualEffects()</code>, and live <code>graphics.setEffects(effects | null)</code> with analog 35mm film grain &amp; airbrush edge diffusion (<code>grain</code>), soft-knee optical <code>bloom</code>, edge <code>soften</code>, fluted/frosted <code>glass</code> refraction, 4-point twinkling <code>starlight</code>, and <code>vignette</code> — persisted canonically in <code>SceneV1.composition</code>.</li>
+  <li><strong>Docs &amp; Live Playground:</strong> added <a href="../layers-effects/">Layers &amp; Effects</a> guide and live optical effects sliders in <code>/docs/playground/</code> (<code>140/140</code> tests passing).</li>
+</ul>
+
+<h2>v0.3.3</h2>
+<div class="release-meta">
+  <span class="release-date">30 Dec 2026</span>
   <a href="https://www.npmjs.com/package/@edinstvo/sense/v/0.3.3" target="_blank" rel="noopener">npm ↗</a>
   <a href="https://github.com/EdinstvoAI/sense/releases/tag/v0.3.3" target="_blank" rel="noopener">GitHub Release ↗</a>
 </div>
