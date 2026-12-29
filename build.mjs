@@ -260,8 +260,21 @@ function renderDocsPage(page, index, language) {
   </aside>
 </div>
 <footer class="site">
-  <span>Edinstvo Sense · v${version}</span>
-  <span>${language === "ru" ? "Открытый исходный код · MIT" : "Open Source · MIT"}</span>
+  <div class="site-footer-inner">
+    <div class="site-footer-brand">
+      <a class="site-footer-home" href="${language === "ru" ? `${base}/ru/` : `${base}/`}">
+        <img src="${base}/icon.svg" alt="" width="20" height="20">
+        <strong>Edinstvo Sense</strong>
+      </a>
+      <span class="site-footer-meta">v${version} · ${language === "ru" ? "Открытый исходный код · MIT" : "Open Source · MIT"}</span>
+    </div>
+    <nav class="site-footer-nav" aria-label="${language === "ru" ? "Ссылки подвала" : "Footer links"}">
+      <a href="https://www.npmjs.com/package/@edinstvo/sense" target="_blank" rel="noopener">npm ↗</a>
+      <a href="${github}" target="_blank" rel="noopener">GitHub ↗</a>
+      <a href="${github}/releases" target="_blank" rel="noopener">${language === "ru" ? "Релизы ↗" : "Releases ↗"}</a>
+      <a href="${base}/llms.txt">llms.txt</a>
+    </nav>
+  </div>
 </footer>
 <dialog class="search" aria-label="${ui("Search the docs", language)}">
   <div class="search-box">
