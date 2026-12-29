@@ -1,0 +1,33 @@
+<p>Introduced in <strong>v0.3.0</strong>, Edinstvo Sense upgrades <code>packages/audio</code> from a single ambient voice to a <strong>4-layer procedural musical arrangement</strong> with <strong>5 selectable instruments</strong>, synchronized across both the deterministic TypeScript processor and the live browser <code>AudioWorklet</code>.</p>
+
+<h2 data-since="0.3.0">4-Layer Musical Arrangement</h2>
+<p>Every session evolves continuously over a 4-chord modal progression (<code>Dmaj9 → Bm7 → Gmaj7 → A6/9</code>, shifting every 3.2–4.8 seconds based on <code>motion</code>) with zero 1-second loops and zero audio-thread allocations:</p>
+<ol>
+  <li><strong>Warm Portamento Slide-Bass:</strong> smoothly glides (<code>320 ms</code> exponential portamento) between chord roots (<code>D2 → B2 → G2 → A2</code>) with a gentle 2nd harmonic so the bassline reads clearly on laptop and phone speakers.</li>
+  <li><strong>Evolving Stereo Chord Pad:</strong> 3 softly breathing voices with <code>650 ms</code> smooth voice-leading following each chord change.</li>
+  <li><strong>Phrased Melody (4 Polyphonic Voices):</strong> generates 2–4 note phrases followed by organic rests, gravitating toward active chord tones in the D-major pentatonic scale (<code>D3..A5</code>).</li>
+  <li><strong>Organic Pulse &amp; Air Space:</strong> gentle rhythm-linked brush pulse, filtered brown/pink atmosphere and stereo <code>SpatialDelay</code> (hard feedback cap <code>&lt;= 0.72</code>).</li>
+</ol>
+
+<h2 data-since="0.3.0">5 Procedural Instruments</h2>
+<table>
+  <tr><th>Instrument ID</th><th>Envelope &amp; timbre</th><th>Harmonic signature</th></tr>
+  <tr><td><code>felt-piano</code></td><td>Soft felt hammer (35–70 ms attack), warm 2.2–3.6 s decay.</td><td><code>A3..F#5</code> · decaying 2× harmonic</td></tr>
+  <tr><td><code>singing-bowl</code></td><td>Slow bloom (160–340 ms), 4.2–6.4 s sustain, 1.6 Hz shimmer beat.</td><td><code>D3..B4</code> · inharmonic <code>2.756×</code> bowl mode</td></tr>
+  <tr><td><code>kalimba-water</code></td><td>Crisp rounded pluck (8–18 ms), lively melodic droplets.</td><td><code>E4..A5</code> · fast-decaying bright 2× overtone</td></tr>
+  <tr><td><code>warm-strings</code></td><td>Velvet bow swell (420–780 ms), lush chord pad, 0.45 Hz chorus.</td><td><code>D3..D5</code> · detuned fifth <code>1.501×</code></td></tr>
+  <tr><td><code>rain-wind</code></td><td>Rich modulated rain &amp; wind atmosphere with sparse distant drops.</td><td><code>F#4..A5</code> · 4.8× filtered pink/brown air layer</td></tr>
+</table>
+
+<h2 data-since="0.3.0">Live instrument switching (<code>setInstrument</code>)</h2>
+<pre><code class="language-ts">import { createAudioBackend, AUDIO_INSTRUMENT_IDS } from "@edinstvo/sense/audio";
+
+const audio = createAudioBackend({
+  context: new AudioContext(),
+  instrument: "felt-piano",
+});
+
+// Switch instruments seamlessly without restarting AudioContext
+audio.setInstrument("singing-bowl");
+audio.setInstrument("warm-strings");
+console.log(AUDIO_INSTRUMENT_IDS);</code></pre>

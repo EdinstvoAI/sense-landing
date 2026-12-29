@@ -1,5 +1,5 @@
-<!-- lead: Что реально входит в Edinstvo Sense v0.1.0: 7 пакетов TypeScript, живой WebGL2-шейдер шёлка и проверенные контракты. -->
-<p><strong>Edinstvo Sense v{{version}}</strong> — 7 пакетов строгого TypeScript без UI-фреймворков: конечный автомат жизненного цикла, 11 семантических параметров, матрица профилей на 77 комбинаций, атомарная синхронизация, формат <code>SceneV1</code>, публичный SDK и WebGL2-фундамент графики.</p>
+<!-- lead: Что входит в Edinstvo Sense v0.3.0: 8 пакетов в npm (@edinstvo/sense), 3-слойный пастельный конструктор, 5 инструментов со слайд-басом и 128 тестов. -->
+<p><strong>Edinstvo Sense v{{version}}</strong> — единый npm-пакет без зависимостей (<code>npm i @edinstvo/sense</code>), объединяющий 8 модулей строгого TypeScript: конечный автомат жизненного цикла, 11 семантических параметров, матрицу из 77 сочетаний, атомарную синхронизацию, формат <code>SceneV1</code> + <code>SceneCompositionV1</code>, 3-слойный пастельный конструктор с адаптивным <code>setViewport</code>, 5 процедурных инструментов со слайд-басом и публичный SDK.</p>
 
 <div class="sense-stage" data-sense-stage>
   <div class="sense-canvas-wrap">
@@ -23,21 +23,22 @@
   </div>
 </div>
 
-<h2 data-since="0.1.0">Пакеты в составе v{{version}}</h2>
+<h2 data-since="0.3.0">Пакеты в составе v{{version}}</h2>
 <table>
   <tr><th>Пакет</th><th>Основные экспорты</th></tr>
   <tr><td><code>packages/core</code></td><td><code>ENGINE_STATES</code>, <code>canTransitionState</code>, <code>canRunCommandInState</code>, <code>audioFrameToSessionSeconds</code>, <code>measureSyncDriftMs</code>, <code>readOwnFields</code></td></tr>
   <tr><td><code>packages/parameters</code></td><td><code>PARAMETER_NAMES</code> (11), <code>validateSemanticParameters</code>, <code>sampleVariation</code>, <code>writeEffectiveParameters</code></td></tr>
   <tr><td><code>packages/profiles</code></td><td><code>createProfileRegistry</code>, <code>evaluateProfileMatrix</code>, <code>writeProfileTargets</code>, <code>deriveSeed</code></td></tr>
   <tr><td><code>packages/runtime</code></td><td><code>createRuntimeLifecycle</code>, <code>createSessionGate</code> (64/32-бит), <code>createSyncCoordinator</code>, <code>createEventBus</code></td></tr>
-  <tr><td><code>packages/scenes</code></td><td><code>SceneV1</code>, <code>validateScene</code>, <code>migrateScene</code>, <code>exportScene</code>, <code>importScene</code>, <code>evaluateSceneAt</code></td></tr>
+  <tr><td><code>packages/scenes</code></td><td><code>SceneV1</code>, <code>SceneCompositionV1</code>, <code>validateScene</code>, <code>validateSceneComposition</code>, <code>exportScene</code>, <code>importScene</code>, <code>evaluateSceneAt</code></td></tr>
+  <tr><td><code>packages/graphics</code></td><td><code>createGraphicsBackend</code>, <code>setComposition</code>, <code>setViewport</code>, <code>VISUAL_MOTIF_IDS</code>, <code>FOUNDATION_SHADER_ID</code>, <code>createCssFallbackBackend</code></td></tr>
+  <tr><td><code>packages/audio</code></td><td><code>createAudioBackend</code>, <code>setInstrument</code>, <code>AUDIO_INSTRUMENT_IDS</code> (5), <code>createSafetyLimiter</code>, <code>AUDIO_WORKLET_PROCESSOR_SOURCE</code></td></tr>
   <tr><td><code>packages/sdk</code></td><td><code>createPublicEngine</code>, <code>createLoadDiagnostics</code>, <code>SDK_LIMITS</code>, <code>normalizeUntrustedRecord</code></td></tr>
-  <tr><td><code>packages/graphics</code></td><td><code>createGraphicsBackend</code>, <code>FOUNDATION_SHADER_ID</code>, <code>TRUSTED_SHADER_CATALOG</code>, <code>createQualityController</code>, <code>createCssFallbackBackend</code></td></tr>
 </table>
 
 <div class="cards">
-  <a href="installation/"><b>Запуск и тесты</b><span>Клонирование репозитория и запуск проверок по всем 7 пакетам.</span></a>
-  <a href="graphics/"><b>Графика и WebGL2</b><span>Доверенный GLSL ES 3.00 шейдер шёлка, адаптивные 60/30 FPS и CSS-фоллбэк.</span></a>
-  <a href="sdk/"><b>Публичный SDK</b><span>createPublicEngine, кросс-реалм валидация и динамические лимиты.</span></a>
-  <a href="ai-agents/"><b>Для нейросетей и ИИ</b><span>llms.txt, llms-full.txt, точные экспорты и правила для ИИ-агентов.</span></a>
+  <a href="installation/"><b>Установка и запуск</b><span><code>npm i @edinstvo/sense</code> — полный пример WebGL2 + Web Audio и 128/128 тестов.</span></a>
+  <a href="visual-constructor/"><b>Конструктор образов (v0.3.0)</b><span>4 фона, 4 пастельных мотива, <code>motifCount: 1..5</code> и адаптивный <code>setViewport</code>.</span></a>
+  <a href="instruments/"><b>Инструменты и музыка (v0.3.0)</b><span>5 процедурных инструментов, слайд-бас и 4-аккордовая модальная прогрессия.</span></a>
+  <a href="sdk/"><b>Публичный SDK</b><span><code>createPublicEngine</code>, кросс-реалм валидация и динамические лимиты 500 + 500 мс.</span></a>
 </div>

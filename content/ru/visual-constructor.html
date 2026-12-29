@@ -1,0 +1,41 @@
+<!-- lead: 3-слойный пастельный визуальный конструктор v0.3.0: 4 фона, 5 мотивов, motifCount (1..5), оптика, мгновенный setComposition и адаптивный setViewport. -->
+<p>В <strong>v0.3.0</strong> появился <strong>3-слойный пастельный визуальный конструктор</strong>: приложение или пользователь может свободно комбинировать фоны, процедурные образы, оптику и количество экземпляров — и всё это автоматически связывается с 11 семантическими параметрами без перекомпиляции шейдера.</p>
+
+<h2 data-since="0.3.0">Архитектура: единый uniform без перекомпиляции</h2>
+<p>Все визуальные слои управляются внутри доверенного шейдера <code>FOUNDATION_SHADER_ID</code> (<code>sense.graphics.foundation.v1</code>) через один вектор:</p>
+<pre><code class="language-glsl">uniform vec4 u_layers; // (backgroundIdx, motifIdx, opticsIdx, motifCount)</code></pre>
+<p>Переключение слоёв через <code>graphics.setComposition(...)</code> обновляет только 4 float-значения: <strong>0 перекомпиляций шейдера</strong> и <strong>0 аллокаций GPU</strong>.</p>
+
+<h2 data-since="0.3.0">Каталог слоёв конструктора</h2>
+<table>
+  <tr><th>Слой</th><th>Идентификаторы</th><th>Визуальный характер</th></tr>
+  <tr><td><code>background</code></td><td><code>silk-veil</code> · <code>mist-field</code> · <code>frosted-glass</code> · <code>deep-bloom</code></td><td>Domain-warped шёлк, нефритово-кобальтовый туман, галерейный матовый свет, корейская акварельная бумага.</td></tr>
+  <tr><td><code>motif</code></td><td><code>none</code> · <code>botanical-bloom</code> · <code>optical-mist</code> · <code>infinite-glass</code> · <code>pastel-smoke</code></td><td>Чистое поле, 3-ярусный пастельный пион/магнолия, вращающийся оптический туман, бесконечные перламутровые вуали, 3 потока пастельного дыма.</td></tr>
+  <tr><td><code>optics</code></td><td><code>paper-grain</code> · <code>chromatic-veil</code> · <code>frosted-bloom</code> · <code>clean-light</code></td><td>Деликатная зернистость бумаги, хроматическая дисперсия на краях, мягкая оптическая виньетка, чистый свет.</td></tr>
+  <tr><td><code>motifCount</code></td><td><code>1</code> .. <code>5</code> (по умолчанию <code>1</code>)</td><td>Количество цветков <code>botanical-bloom</code> на сцене: каждый цветок получает свой пастельный оттенок и тон (пион, персик-коралл, дымчатая лаванда, пыльно-ягодный, абрикосовый крем), чтобы они не сливались.</td></tr>
+</table>
+
+<h2 data-since="0.3.0">Адаптация под размер области (<code>setViewport</code>)</h2>
+<p>Вызывайте <code>graphics.setViewport(width, height)</code> при любом изменении размера контейнера. Внутри GLSL координаты нормализуются через <code>fitScale = min(aspect, 1.0)</code>, а раскладка цветков автоматически подстраивается под горизонтальный, квадратный или вертикальный экран.</p>
+<pre><code class="language-ts">import { createGraphicsBackend } from "@edinstvo/sense/graphics";
+
+const graphics = createGraphicsBackend({
+  gl: canvas.getContext("webgl2"),
+  width: 960,
+  height: 540,
+  composition: {
+    background: "deep-bloom",
+    motif: "botanical-bloom",
+    optics: "paper-grain",
+    motifCount: 3,
+  },
+});
+
+// Мгновенная смена слоёв на лету (0 перекомпиляций)
+graphics.setComposition({ motif: "pastel-smoke", background: "silk-veil" });
+
+// Подстройка под вертикальный мобильный экран
+graphics.setViewport(390, 844);</code></pre>
+
+<h2 data-since="0.3.0">Сохранение в истории сцены (SceneV1)</h2>
+<p>Та же конфигурация сохраняется в поле <code>scene.composition</code> (вместе с <code>instrument</code>) в <code>SceneV1</code> — строго валидируется <code>validateSceneComposition</code>, канонически экспортируется через <code>exportScene</code> / <code>importScene</code> и входит в сигнатуру <code>computeSceneStructuralSignature</code>.</p>

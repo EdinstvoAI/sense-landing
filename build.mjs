@@ -13,9 +13,9 @@ const sections = [
     name: "Getting started",
     icon: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 1.5L3 9h5l-1.5 5.5L13 7H8l1.5-5.5z"/></svg>',
     items: [
-      { id: "index", title: "Overview", lead: "What is shipped in Edinstvo Sense v0.1.0: 7 TypeScript packages, live WebGL2 silk shader and verified contracts." },
-      { id: "installation", title: "Quick Start", lead: "Clone EdinstvoAI/sense and run architecture and package test suites." },
-      { id: "architecture", title: "Architecture", lead: "Actual 7-package dependency graph, AST boundary checks and client-side invariants." },
+      { id: "index", title: "Overview", since: "0.3.0", lead: "What is shipped in Edinstvo Sense v0.3.0: 8 TypeScript packages, 3-layer pastel constructor, 5 instruments with slide-bass and single npm package." },
+      { id: "installation", title: "Quick Start", since: "0.2.0", lead: "Install @edinstvo/sense from npm, wire WebGL2 + Web Audio and run all 128 verification tests." },
+      { id: "architecture", title: "Architecture", since: "0.1.0", lead: "8-package dependency graph, AST boundary checks and client-side invariants." },
     ],
   },
   {
@@ -24,9 +24,11 @@ const sections = [
     items: [
       { id: "semantic-model", title: "Parameters & Profiles", since: "0.1.0", lead: "packages/parameters and packages/profiles: 11 semantic parameters, variation curves and 77-combination matrix." },
       { id: "lifecycle", title: "Lifecycle & Sync", since: "0.1.0", lead: "packages/core and packages/runtime: 10-state FSM, 64/32-bit SessionGate and SyncCoordinator." },
-      { id: "scenes", title: "Scenes & Timeline", since: "0.1.0", lead: "packages/scenes: SceneV1 schema, migrations, JSON serialization and deterministic evaluator." },
-      { id: "graphics", title: "Graphics & WebGL2", since: "0.1.0", lead: "packages/graphics: trusted GLSL ES 3.00 silk shader, adaptive 60/30 FPS quality, CSS fallback and context recovery." },
-      { id: "audio", title: "Audio & DSP", since: "0.2.0", lead: "packages/audio: Web Audio API / AudioWorklet, pentatonic ambient pad + felt plucks, zero-alloc DSP and -1 dBFS SafetyLimiter." },
+      { id: "scenes", title: "Scenes & Timeline", since: "0.3.0", lead: "packages/scenes: SceneV1 & SceneCompositionV1 schema, migrations, JSON serialization and deterministic evaluator." },
+      { id: "graphics", title: "Graphics & WebGL2", since: "0.1.0", lead: "packages/graphics: trusted GLSL ES 3.00 foundation, adaptive 60/30 FPS quality, CSS fallback and context recovery." },
+      { id: "visual-constructor", title: "Visual Constructor", since: "0.3.0", lead: "3-layer pastel visual constructor: 4 backgrounds, 4 motifs, motifCount (1..5), optics, live setComposition and responsive setViewport." },
+      { id: "audio", title: "Audio & DSP", since: "0.2.0", lead: "packages/audio: Web Audio API / AudioWorklet, zero-alloc DSP, adaptive quality and -1 dBFS fail-safe SafetyLimiter." },
+      { id: "instruments", title: "Instruments & Music", since: "0.3.0", lead: "5 procedural instruments (felt-piano, singing-bowl, kalimba-water, warm-strings, rain-wind), slide-bass & 4-chord modal progression." },
     ],
   },
   {
@@ -35,7 +37,7 @@ const sections = [
     items: [
       { id: "sdk", title: "Public SDK", since: "0.1.0", lead: "packages/sdk: createPublicEngine, cross-realm validation, LoadDiagnostics and NIST PQC policy." },
       { id: "ai-agents", title: "For AI & LLMs", since: "0.1.0", lead: "Machine-readable documentation (llms.txt, llms-full.txt), exact exports and AI contributor rules." },
-      { id: "roadmap", title: "Roadmap & Contributing", lead: "Open milestones (#10–#13) and contribution rules." },
+      { id: "roadmap", title: "Roadmap & Contributing", lead: "Shipped releases (v0.1.0–v0.3.0) and remaining open milestones (#11–#13)." },
       { id: "changelog", title: "Changelog", lead: "Release history for Edinstvo Sense." },
     ],
   },
@@ -242,7 +244,7 @@ function renderDocsPage(page, index, language) {
       <p class="eyebrow">${ui(page.section, language)}</p>
       <button class="copy-page" type="button"><span>${ui("Copy page", language)}</span></button>
     </div>
-    <h1>${escapeHtml(title)}</h1>
+    <h1><span>${escapeHtml(title)}</span>${page.since ? `<span class="ver-chip ver-chip-h1">v${page.since}</span>` : ""}</h1>
     <p class="lead">${escapeHtml(leadText)}</p>
     <article>${articleHtml}</article>
     ${pager}

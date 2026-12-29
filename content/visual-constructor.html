@@ -1,0 +1,40 @@
+<p>Introduced in <strong>v0.3.0</strong>, the <strong>3-Layer Pastel Visual Constructor</strong> lets host apps and users compose scenes from curated backgrounds, procedural pastel motifs, optical finishes and multi-instance counts — all automatically bound to the 11 semantic parameters with zero shader recompilation.</p>
+
+<h2 data-since="0.3.0">Architecture: single-uniform composition</h2>
+<p>All visual layers are driven inside <code>FOUNDATION_SHADER_ID</code> (<code>sense.graphics.foundation.v1</code>) via a single uniform vector:</p>
+<pre><code class="language-glsl">uniform vec4 u_layers; // (backgroundIdx, motifIdx, opticsIdx, motifCount)</code></pre>
+<p>Because switching layers only updates a 4-float uniform, <code>graphics.setComposition(...)</code> executes in microseconds with <strong>0 shader recompilations</strong> and <strong>0 GPU allocations</strong>.</p>
+
+<h2 data-since="0.3.0">Layer catalog</h2>
+<table>
+  <tr><th>Layer</th><th>IDs</th><th>Visual character</th></tr>
+  <tr><td><code>background</code></td><td><code>silk-veil</code> · <code>mist-field</code> · <code>frosted-glass</code> · <code>deep-bloom</code></td><td>Domain-warped silk, jade/cobalt mist, gallery frosted light, Korean blush/pearl paper.</td></tr>
+  <tr><td><code>motif</code></td><td><code>none</code> · <code>botanical-bloom</code> · <code>optical-mist</code> · <code>infinite-glass</code> · <code>pastel-smoke</code></td><td>Pure field, 3-tier pastel magnolia/peony bloom, rotating optical mist, infinite pearlescent veils, 3-ribbon pastel smoke.</td></tr>
+  <tr><td><code>optics</code></td><td><code>paper-grain</code> · <code>chromatic-veil</code> · <code>frosted-bloom</code> · <code>clean-light</code></td><td>Organic paper grain, chromatic edge shimmer, soft optical vignette, crystal-clean light.</td></tr>
+  <tr><td><code>motifCount</code></td><td><code>1</code> .. <code>5</code> (default <code>1</code>)</td><td>Multi-instance bouquet for <code>botanical-bloom</code> with distinct pastel tones per flower (peony, peach-coral, smoky lavender, dusty berry, apricot cream) so overlapping petals never blend into mud.</td></tr>
+</table>
+
+<h2 data-since="0.3.0">Responsive viewport adaptation (<code>setViewport</code>)</h2>
+<p>Call <code>graphics.setViewport(width, height)</code> whenever the container resizes. Inside GLSL, coordinates are normalized via <code>fitScale = min(aspect, 1.0)</code> and multi-flower positions automatically adapt between landscape, square and portrait screens.</p>
+<pre><code class="language-ts">import { createGraphicsBackend } from "@edinstvo/sense/graphics";
+
+const graphics = createGraphicsBackend({
+  gl: canvas.getContext("webgl2"),
+  width: 960,
+  height: 540,
+  composition: {
+    background: "deep-bloom",
+    motif: "botanical-bloom",
+    optics: "paper-grain",
+    motifCount: 3,
+  },
+});
+
+// Live update without recompiling shaders
+graphics.setComposition({ motif: "pastel-smoke", background: "silk-veil" });
+
+// Adapt cleanly to a vertical mobile viewport
+graphics.setViewport(390, 844);</code></pre>
+
+<h2 data-since="0.3.0">Persisting in SceneV1</h2>
+<p>Attach the same configuration under <code>scene.composition</code> (including <code>instrument</code>) in <code>SceneV1</code> — it is strictly validated by <code>validateSceneComposition</code>, canonically serialized by <code>exportScene</code> / <code>importScene</code> and hashed into <code>computeSceneStructuralSignature</code>.</p>

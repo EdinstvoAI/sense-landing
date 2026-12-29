@@ -1,4 +1,4 @@
-<p><strong>Edinstvo Sense v{{version}}</strong> ships 7 strict TypeScript packages with zero UI framework dependencies: lifecycle state machine, 11-parameter semantic space, 77-combination profile matrix, atomic cross-thread sync, versioned <code>SceneV1</code> format, public SDK facade and WebGL2 silk graphics foundation.</p>
+<p><strong>Edinstvo Sense v{{version}}</strong> ships as a single zero-dependency npm package (<code>npm i @edinstvo/sense</code>) bundling 8 strict TypeScript modules: lifecycle FSM, 11 semantic parameters, 77-combination profile matrix, atomic sync, versioned <code>SceneV1</code> + <code>SceneCompositionV1</code>, 3-layer pastel visual constructor with responsive <code>setViewport</code>, 5 procedural instruments with slide-bass and the public SDK.</p>
 
 <div class="sense-stage" data-sense-stage>
   <div class="sense-canvas-wrap">
@@ -22,21 +22,22 @@
   </div>
 </div>
 
-<h2 data-since="0.1.0">Shipped packages in v{{version}}</h2>
+<h2 data-since="0.3.0">Shipped packages in v{{version}}</h2>
 <table>
   <tr><th>Package</th><th>Key exports</th></tr>
   <tr><td><code>packages/core</code></td><td><code>ENGINE_STATES</code>, <code>canTransitionState</code>, <code>canRunCommandInState</code>, <code>audioFrameToSessionSeconds</code>, <code>measureSyncDriftMs</code>, <code>readOwnFields</code></td></tr>
   <tr><td><code>packages/parameters</code></td><td><code>PARAMETER_NAMES</code> (11), <code>validateSemanticParameters</code>, <code>sampleVariation</code>, <code>writeEffectiveParameters</code></td></tr>
   <tr><td><code>packages/profiles</code></td><td><code>createProfileRegistry</code>, <code>evaluateProfileMatrix</code>, <code>writeProfileTargets</code>, <code>deriveSeed</code></td></tr>
   <tr><td><code>packages/runtime</code></td><td><code>createRuntimeLifecycle</code>, <code>createSessionGate</code> (64/32-bit), <code>createSyncCoordinator</code>, <code>createEventBus</code></td></tr>
-  <tr><td><code>packages/scenes</code></td><td><code>SceneV1</code>, <code>validateScene</code>, <code>migrateScene</code>, <code>exportScene</code>, <code>importScene</code>, <code>evaluateSceneAt</code></td></tr>
+  <tr><td><code>packages/scenes</code></td><td><code>SceneV1</code>, <code>SceneCompositionV1</code>, <code>validateScene</code>, <code>validateSceneComposition</code>, <code>exportScene</code>, <code>importScene</code>, <code>evaluateSceneAt</code></td></tr>
+  <tr><td><code>packages/graphics</code></td><td><code>createGraphicsBackend</code>, <code>setComposition</code>, <code>setViewport</code>, <code>VISUAL_MOTIF_IDS</code>, <code>FOUNDATION_SHADER_ID</code>, <code>createCssFallbackBackend</code></td></tr>
+  <tr><td><code>packages/audio</code></td><td><code>createAudioBackend</code>, <code>setInstrument</code>, <code>AUDIO_INSTRUMENT_IDS</code> (5), <code>createSafetyLimiter</code>, <code>AUDIO_WORKLET_PROCESSOR_SOURCE</code></td></tr>
   <tr><td><code>packages/sdk</code></td><td><code>createPublicEngine</code>, <code>createLoadDiagnostics</code>, <code>SDK_LIMITS</code>, <code>normalizeUntrustedRecord</code></td></tr>
-  <tr><td><code>packages/graphics</code></td><td><code>createGraphicsBackend</code>, <code>FOUNDATION_SHADER_ID</code>, <code>TRUSTED_SHADER_CATALOG</code>, <code>createQualityController</code>, <code>createCssFallbackBackend</code></td></tr>
 </table>
 
 <div class="cards">
-  <a href="installation/"><b>Quick Start</b><span>Clone the repo and run all 7 package verification suites.</span></a>
-  <a href="graphics/"><b>Graphics &amp; WebGL2</b><span>Trusted GLSL ES 3.00 silk shader, 60/30 FPS scaling and CSS fallback.</span></a>
-  <a href="sdk/"><b>Public SDK</b><span>createPublicEngine, cross-realm validation and dynamic limits.</span></a>
-  <a href="ai-agents/"><b>For AI &amp; LLMs</b><span>llms.txt, llms-full.txt, exact exports and AI contributor rules.</span></a>
+  <a href="installation/"><b>Quick Start</b><span><code>npm i @edinstvo/sense</code> — complete WebGL2 + Web Audio setup and 128/128 tests.</span></a>
+  <a href="visual-constructor/"><b>Visual Constructor (v0.3.0)</b><span>4 backgrounds, 4 pastel motifs, <code>motifCount: 1..5</code> and responsive <code>setViewport</code>.</span></a>
+  <a href="instruments/"><b>Instruments &amp; Music (v0.3.0)</b><span>5 procedural instruments, portamento slide-bass and 4-chord modal progression.</span></a>
+  <a href="sdk/"><b>Public SDK</b><span><code>createPublicEngine</code>, cross-realm validation and 500 + 500 ms dynamic limits.</span></a>
 </div>
