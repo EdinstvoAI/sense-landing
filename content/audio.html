@@ -1,0 +1,25 @@
+<p><code>packages/audio</code> implements real-time, zero-allocation procedural audio synthesis synchronized to the graphics timeline via Web Audio API and <code>AudioWorklet</code>.</p>
+
+<h2 data-since="0.2.0">Musical pentatonic synthesis</h2>
+<p><code>sense.audio.foundation.v1</code> combines three synchronized layers quantized to a consonant D-major pentatonic scale (<code>D3..A5</code>) — zero siren glissandos and zero 1-second looping:</p>
+<ul>
+  <li><strong>Warm cloud pad:</strong> 3 softly breathing sine voices anchored to the tonic, fifth and third.</li>
+  <li><strong>4 polyphonic felt/chime voices:</strong> organic non-repeating note scheduling driven by <code>motion</code>, <code>rhythm</code>, <code>density</code> and <code>variation</code>, with soft 35–70 ms attacks and decaying overtones.</li>
+  <li><strong>Atmosphere &amp; stereo space:</strong> filtered brown/pink air noise and preallocated <code>SpatialDelay</code> (hard feedback cap <code>&lt;= 0.72</code>).</li>
+</ul>
+
+<pre><code class="language-ts">import {
+  createAudioBackend,
+  FOUNDATION_AUDIO_PROGRAM_ID,
+} from "@edinstvo/sense/audio";
+
+const audio = createAudioBackend({ context: audioContext });</code></pre>
+
+<h2 data-since="0.2.0">Fail-safe SafetyLimiter &amp; adaptive DSP</h2>
+<table>
+  <tr><th>Protection</th><th>Behavior</th></tr>
+  <tr><td><code>createSafetyLimiter</code></td><td>20 Hz DC blocker, <code>-1 dBFS</code> (<code>0.891</code>) peak limiter, slew-rate guard (<code>0.12/sample</code>) and instant fail-safe mute on <code>NaN</code>/<code>Infinity</code>.</td></tr>
+  <tr><td>NaN-poisoning guard</td><td>Every DSP primitive (oscillator, SVF filter, smoother, stereo delay) sanitizes non-finite inputs without poisoning internal state.</td></tr>
+  <tr><td>Adaptive quality</td><td><code>createAudioQualityController</code> scales voices and spatial reverb across <code>high</code> / <code>medium</code> / <code>low</code> with hysteresis at 60% of the 128-sample quantum budget.</td></tr>
+  <tr><td>Interruptions</td><td><code>handleInterruption()</code> / <code>handleResume()</code> smoothly mute and recover across iOS/Android calls and device changes.</td></tr>
+</table>

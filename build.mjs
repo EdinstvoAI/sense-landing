@@ -26,6 +26,7 @@ const sections = [
       { id: "lifecycle", title: "Lifecycle & Sync", since: "0.1.0", lead: "packages/core and packages/runtime: 10-state FSM, 64/32-bit SessionGate and SyncCoordinator." },
       { id: "scenes", title: "Scenes & Timeline", since: "0.1.0", lead: "packages/scenes: SceneV1 schema, migrations, JSON serialization and deterministic evaluator." },
       { id: "graphics", title: "Graphics & WebGL2", since: "0.1.0", lead: "packages/graphics: trusted GLSL ES 3.00 silk shader, adaptive 60/30 FPS quality, CSS fallback and context recovery." },
+      { id: "audio", title: "Audio & DSP", since: "0.2.0", lead: "packages/audio: Web Audio API / AudioWorklet, pentatonic ambient pad + felt plucks, zero-alloc DSP and -1 dBFS SafetyLimiter." },
     ],
   },
   {
@@ -302,8 +303,8 @@ function renderLanding(language) {
     : `Deterministic WebGL audiovisual engine, zero frameworks.`;
 
   const lead = isRu
-    ? `Клиентский WebGL2 и Web Audio движок на строгом TypeScript. 7 пакетов, ноль фреймворков.`
-    : `Client-side WebGL2 &amp; Web Audio engine in strict TypeScript. 7 packages, zero frameworks.`;
+    ? `Клиентский WebGL2 и Web Audio движок на строгом TypeScript. 8 пакетов, ноль зависимостей.`
+    : `Client-side WebGL2 &amp; Web Audio engine in strict TypeScript. 8 packages, zero dependencies.`;
 
   const pillars = isRu
     ? [
@@ -446,6 +447,7 @@ const llmsLines = [
   `- packages/scenes: SceneV1 schema (validateScene, SCENE_LIMITS, PROFILE_IDS), migrateScene, exportScene/importScene, evaluateSceneAt, computeSceneStructuralSignature`,
   `- packages/sdk: createPublicEngine, createLoadDiagnostics, SDK_LIMITS, normalizeUntrustedRecord`,
   `- packages/graphics: createGraphicsBackend, FOUNDATION_SHADER_ID ('sense.graphics.foundation.v1'), TRUSTED_SHADER_CATALOG, createShaderManager, createResourceManager, createQualityController, createCssFallbackBackend`,
+  `- packages/audio: createAudioBackend, FOUNDATION_AUDIO_PROGRAM_ID ('sense.audio.foundation.v1'), TRUSTED_AUDIO_PROGRAMS, createSenseAudioProcessor, createSafetyLimiter, createAudioQualityController, AUDIO_WORKLET_PROCESSOR_SOURCE`,
   ``,
   `## Documentation Pages`,
 ];

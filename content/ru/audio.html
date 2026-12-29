@@ -1,0 +1,26 @@
+<!-- lead: packages/audio: Web Audio API / AudioWorklet, пентатонический ambient-пэд + войлочные капли, zero-alloc DSP и SafetyLimiter -1 dBFS. -->
+<p><code>packages/audio</code> реализует процедурный синтез звука в реальном времени без аллокаций в аудиокванте, синхронный графической подсистеме через Web Audio API и <code>AudioWorklet</code>.</p>
+
+<h2 data-since="0.2.0">Музыкальный пентатонический синтез</h2>
+<p>Доверенная программа <code>sense.audio.foundation.v1</code> объединяет три слоя в светлой пентатонике D major (<code>D3..A5</code>) — без глиссандо-сирен и секундного зацикливания:</p>
+<ul>
+  <li><strong>Облачная подложка:</strong> 3 мягко дышащих синус-голоса (тоника, квинта, терция).</li>
+  <li><strong>4 полифонических войлочных/хрустальных голоса:</strong> органическое нециклическое расписание нот, управляемое <code>motion</code>, <code>rhythm</code>, <code>density</code> и <code>variation</code>, с мягкой атакой 35–70 мс и естественным затуханием обертонов.</li>
+  <li><strong>Атмосфера и стерео-пространство:</strong> отфильтрованный коричневый/розовый воздух и предвыделенный <code>SpatialDelay</code> с жёстким лимитом обратной связи (<code>&lt;= 0.72</code>).</li>
+</ul>
+
+<pre><code class="language-ts">import {
+  createAudioBackend,
+  FOUNDATION_AUDIO_PROGRAM_ID,
+} from "@edinstvo/sense/audio";
+
+const audio = createAudioBackend({ context: audioContext });</code></pre>
+
+<h2 data-since="0.2.0">Fail-safe SafetyLimiter и адаптивный DSP</h2>
+<table>
+  <tr><th>Механизм</th><th>Поведение</th></tr>
+  <tr><td><code>createSafetyLimiter</code></td><td>DC-blocker (20 Гц), пик-лимитер <code>-1 dBFS</code> (<code>0.891</code>), slew-rate guard (<code>0.12/сэмпл</code>) и мгновенный fail-safe mute при <code>NaN</code>/<code>Infinity</code>.</td></tr>
+  <tr><td>Защита от NaN-poisoning</td><td>Все DSP-примитивы (осциллятор, SVF-фильтр, сглаживатель, стерео-дилей) санитизируют неконечные входы без повреждения состояния.</td></tr>
+  <tr><td>Адаптивное качество</td><td><code>createAudioQualityController</code> переключает <code>high</code> / <code>medium</code> / <code>low</code> с гистерезисом по 60% бюджета кванта (128 сэмплов).</td></tr>
+  <tr><td>Системные прерывания</td><td><code>handleInterruption()</code> / <code>handleResume()</code> мягко уводят выход в тишину и восстанавливают звук после звонков и смены устройства.</td></tr>
+</table>

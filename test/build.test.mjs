@@ -8,7 +8,7 @@ test("все разделы v0.1.0 доступны на EN и RU, без #-як
   for (const language of ["en", "ru"]) {
     const prefix = language === "ru" ? "ru/docs" : "docs";
     const search = JSON.parse(readFileSync(`dist/${prefix}/search.json`, "utf8"));
-    for (const topic of ["installation", "architecture", "semantic-model", "lifecycle", "scenes", "graphics", "sdk", "ai-agents", "roadmap", "changelog"]) {
+    for (const topic of ["installation", "architecture", "semantic-model", "lifecycle", "scenes", "graphics", "audio", "sdk", "ai-agents", "roadmap", "changelog"]) {
       const html = readFileSync(`dist/${prefix}/${topic}/index.html`, "utf8");
       assert.ok(html.includes(`<html lang="${language}"`), `${prefix}/${topic}: lang mismatch`);
       assert.ok(search.some((entry) => entry.url.endsWith(`/${topic}/`)), `${prefix}/${topic}: missing from search.json`);
@@ -17,7 +17,7 @@ test("все разделы v0.1.0 доступны на EN и RU, без #-як
       assert.ok(html.includes('llms-full.txt'), `${prefix}/${topic}: missing llms-full.txt link`);
     }
     const landing = readFileSync(language === "ru" ? "dist/ru/index.html" : "dist/index.html", "utf8");
-    assert.ok(landing.includes("v0.1.0"), `${language} landing missing version chip`);
+    assert.ok(landing.includes("v0.2.0"), `${language} landing missing version chip`);
     assert.ok(landing.includes("data-docs-wave"), `${language} landing missing WebGL2 wave trigger`);
     assert.ok(landing.includes('data-theme="light"'), `${language} landing should default to light white background`);
   }
