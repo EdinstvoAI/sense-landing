@@ -53,13 +53,6 @@ float fbm(vec2 p) {
 
 void main() {
   vec2 uv = vec2(vUv.x, 1.0 - vUv.y);
-  vec2 px = (uv - 0.5) * uSize;
-  float r = uSize.y * 0.5;
-
-  // Perfectly crisp capsule edge with smooth 1px antialiasing (no bumpy contour, no halo)
-  float d = sdCapsule(px, uSize * 0.5, r);
-  float alpha = 1.0 - smoothstep(-0.65, 0.65, d);
-  if (alpha <= 0.002) discard;
 
   float t = uTime * 0.62;
   vec2 aspect = vec2(uSize.x / max(1.0, uSize.y), 1.0);
@@ -89,7 +82,7 @@ void main() {
   float grain = (hash21(gl_FragCoord.xy + fract(uTime) * 7.0) - 0.5) * 0.022;
   col = clamp(col + grain, 0.0, 1.0);
 
-  outColor = vec4(col * alpha, alpha);
+  outColor = vec4(col, 1.0);
 }`;
 
 const LOGO_FRAG = `#version 300 es
@@ -143,19 +136,20 @@ void main() {
   );
   float silk = fbm(p + (q - 0.5) * 1.3 + vec2(t * 0.12, -t * 0.10));
 
-  // Signature Sense coral red #FF5454 with living rose & subtle cobalt silk shimmer
-  vec3 coral = vec3(1.00, 0.33, 0.33);
-  vec3 crimson = vec3(0.86, 0.16, 0.30);
-  vec3 rose = vec3(1.00, 0.56, 0.62);
-  vec3 cobalt = vec3(0.28, 0.44, 0.92);
+  // Vivid Sense silk shimmer inside WebGL logo (coral #FF5454 -> deep cobalt -> pearlescent rose)
+  vec3 coral = vec3(1.00, 0.33, 0.36);
+  vec3 crimson = vec3(0.84, 0.14, 0.30);
+  vec3 cobalt = vec3(0.18, 0.38, 0.92);
+  vec3 mist = vec3(0.98, 0.86, 0.92);
 
-  vec3 col = mix(crimson, coral, smoothstep(0.18, 0.78, silk));
-  col = mix(col, rose, smoothstep(0.58, 0.92, q.x) * 0.45);
-  col = mix(col, cobalt, smoothstep(0.68, 0.96, q.y) * (0.28 + 0.18 * uHover));
+  float flow = clamp(uv.x * 0.65 + (q.x - 0.5) * 0.85 + 0.18 * sin(t * 0.8), 0.0, 1.0);
+  vec3 col = mix(crimson, coral, smoothstep(0.15, 0.75, silk));
+  col = mix(col, cobalt, smoothstep(0.35, 0.92, flow) * 0.78);
+  col = mix(col, mist, smoothstep(0.62, 0.94, q.y) * 0.35);
 
   vec2 delta = (uv - uPointer) * aspect;
-  float spot = exp(-dot(delta, delta) * 2.2);
-  col = mix(col, vec3(1.0, 0.82, 0.84), spot * (0.18 + 0.24 * uHover));
+  float spot = exp(-dot(delta, delta) * 2.0);
+  col = mix(col, mist, spot * (0.20 + 0.25 * uHover));
 
   outColor = vec4(clamp(col, 0.0, 1.0), 1.0);
 }`;

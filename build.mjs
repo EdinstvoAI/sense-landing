@@ -294,7 +294,7 @@ function renderLanding(language) {
   const description = isRu
     ? "Независимый клиентский аудиовизуальный движок Edinstvo Sense: 7 TypeScript-пакетов, WebGL2-шейдеры шёлка, 11 семантических параметров, 64/32-битный SessionGate и строгий публичный SDK."
     : "Client-side audiovisual engine with 7 TypeScript packages: WebGL2 silk shaders, 11 semantic parameters, 64/32-bit atomic SessionGate, SceneV1 format and a strict public SDK.";
-  const installCmd = "git clone https://github.com/EdinstvoAI/sense.git";
+  const installCmd = "gh repo clone EdinstvoAI/sense";
 
   const headline = isRu
     ? `Аудиовизуальный движок на <span class="rs-webgl"><img class="webgl-logo" src="${base}/webgl.svg?v=2" alt="WebGL"></span>, без фреймворков.`
@@ -357,7 +357,7 @@ function renderLanding(language) {
 <link rel="icon" type="image/svg+xml" href="${base}/icon.svg">
 <script type="application/ld+json">${jsonLd}</script>
 <script>try{const t=localStorage.getItem("sense_theme");if(t==="light"||t==="dark"){document.documentElement.dataset.theme=t;document.documentElement.dataset.mode=t;}}catch{}</script>
-<link rel="stylesheet" href="${base}/landing.css">
+<link rel="stylesheet" href="${base}/landing.css?v=3">
 </head>
 <body class="rs-page" data-base="${base}">
 <div class="rs-wrap">
@@ -381,7 +381,7 @@ function renderLanding(language) {
     <div class="rs-cta anim-in" style="--d: 210ms">
       <button class="rs-cmd" type="button" data-cmd="${installCmd}">
         <span class="cmd-dollar">$</span>
-        <span>${installCmd}</span>
+        <span class="cmd-text">${installCmd}</span>
         <span class="cmd-icon" aria-hidden="true">
           <svg class="ic-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
           <svg class="ic-check" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>
@@ -412,7 +412,7 @@ function renderLanding(language) {
     </nav>
   </footer>
 </div>
-<script type="module" src="${base}/landing.js"></script>
+<script type="module" src="${base}/landing.js?v=3"></script>
 </body>
 </html>`;
 }
