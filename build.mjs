@@ -51,6 +51,22 @@ const strip = (html) => html.replace(/<[^>]+>/g, " ").replace(/&lt;/g, "<").repl
 const slug = (s) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "");
 const ui = (text, language) => language === "ru" ? (ruData.ui[text] ?? text) : text;
 
+/**
+ * Правило бейджей версий (см. DOCS_POLICY.md):
+ * отображаем только бейджи текущей минорной ветки MAJOR.MINOR.* (например, при 0.3.1 — 0.3.0 и 0.3.1,
+ * но не 0.2.0 и не 0.1.0).
+ */
+function shouldShowVersionBadge(since, currentVersion = version) {
+  if (!since || !currentVersion) return false;
+  const parseMM = (v) => {
+    const m = String(v).trim().replace(/^v/i, "").match(/^(\d+)\.(\d+)/);
+    return m ? `${m[1]}.${m[2]}` : null;
+  };
+  const sinceMM = parseMM(since);
+  const currentMM = parseMM(currentVersion);
+  return sinceMM !== null && sinceMM === currentMM;
+}
+
 const href = (id, language = "en") => {
   const prefix = language === "ru" ? "/ru/docs" : "/docs";
   return `${base}${prefix}/${id === "index" ? "" : `${id}/`}`;
@@ -94,7 +110,8 @@ function decorate(html, language) {
   // Clean headings with id and optional version chip — NO trailing # anchor!
   const withIds = html.replace(/<h([23])([^>]*)>([\s\S]*?)<\/h\1>/g, (_, level, attrs, inner) => {
     const sinceMatch = attrs.match(/\bdata-since="([^"]+)"/);
-    const since = sinceMatch ? sinceMatch[1] : "";
+    const rawSince = sinceMatch ? sinceMatch[1] : "";
+    const since = shouldShowVersionBadge(rawSince) ? rawSince : "";
     const text = strip(inner);
     const id = slug(text);
     const chip = since ? `<span class="ver-chip" title="${language === "ru" ? `Версия ${since}` : `Version ${since}`}">${since}</span>` : "";
@@ -128,7 +145,7 @@ function renderDocsPage(page, index, language) {
   const sidebarGroups = sections.map((section) => {
     const items = section.items.map((item) => {
       const current = item.id === page.id;
-      const chip = item.since ? `<span class="ver-chip">${item.since}</span>` : "";
+      const chip = shouldShowVersionBadge(item.since) ? `<span class="ver-chip">${item.since}</span>` : "";
       return `<li><a href="${href(item.id, language)}"${current ? ' aria-current="page"' : ""}><span class="nav-label">${ui(item.title, language)}</span>${chip}</a></li>`;
     }).join("");
     return `<div class="nav-group"><p class="nav-caption">${section.icon}<span>${ui(section.name, language)}</span></p><ul>${items}</ul></div>`;
@@ -244,7 +261,7 @@ function renderDocsPage(page, index, language) {
       <p class="eyebrow">${ui(page.section, language)}</p>
       <button class="copy-page" type="button"><span>${ui("Copy page", language)}</span></button>
     </div>
-    <h1><span>${escapeHtml(title)}</span>${page.since ? `<span class="ver-chip ver-chip-h1">v${page.since}</span>` : ""}</h1>
+    <h1><span>${escapeHtml(title)}</span>${shouldShowVersionBadge(page.since) ? `<span class="ver-chip ver-chip-h1">v${page.since}</span>` : ""}</h1>
     <p class="lead">${escapeHtml(leadText)}</p>
     <article>${articleHtml}</article>
     ${pager}

@@ -21,6 +21,12 @@ test("все разделы v0.1.0 доступны на EN и RU, без #-як
     assert.ok(landing.includes(`v${pkgVersion}`), `${language} landing missing version chip`);
     assert.ok(landing.includes("data-docs-wave"), `${language} landing missing WebGL2 wave trigger`);
     assert.ok(landing.includes('data-theme="light"'), `${language} landing should default to light white background`);
+
+    // Правило DOCS_POLICY.md: на минорной ветке 0.3.* отображаются только бейджи 0.3.*, а 0.1.0/0.2.0 скрыты.
+    const docsOverview = readFileSync(`dist/${prefix}/index.html`, "utf8");
+    assert.ok(docsOverview.includes('class="ver-chip">0.3.0</span>'), `${prefix}: missing 0.3.0 sidebar chip`);
+    assert.ok(!docsOverview.includes('class="ver-chip">0.1.0</span>'), `${prefix}: stale 0.1.0 chip should be hidden`);
+    assert.ok(!docsOverview.includes('class="ver-chip">0.2.0</span>'), `${prefix}: stale 0.2.0 chip should be hidden`);
   }
 });
 
