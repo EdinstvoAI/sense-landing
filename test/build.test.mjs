@@ -16,8 +16,9 @@ test("все разделы v0.1.0 доступны на EN и RU, без #-як
       assert.ok(html.includes('application/ld+json'), `${prefix}/${topic}: missing JSON-LD`);
       assert.ok(html.includes('llms-full.txt'), `${prefix}/${topic}: missing llms-full.txt link`);
     }
+    const pkgVersion = JSON.parse(readFileSync("package.json", "utf8")).version;
     const landing = readFileSync(language === "ru" ? "dist/ru/index.html" : "dist/index.html", "utf8");
-    assert.ok(landing.includes("v0.2.0"), `${language} landing missing version chip`);
+    assert.ok(landing.includes(`v${pkgVersion}`), `${language} landing missing version chip`);
     assert.ok(landing.includes("data-docs-wave"), `${language} landing missing WebGL2 wave trigger`);
     assert.ok(landing.includes('data-theme="light"'), `${language} landing should default to light white background`);
   }
