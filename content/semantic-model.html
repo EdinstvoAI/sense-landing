@@ -1,27 +1,25 @@
-<p><code>packages/parameters</code> and <code>packages/profiles</code> define the normalized <strong>11-parameter semantic space</strong>, deterministic <code>variation</code> curves and the <strong>77-combination mapping matrix</strong> shared by graphics and audio.</p>
+<p>Every audiovisual experience in Edinstvo Sense is driven by <strong>11 normalized semantic parameters</strong> (strictly within <code>[0..1]</code>) combined with one of <strong>7 expressive profiles</strong>. Changing any parameter smoothly modulates both WebGL2 graphics and Web Audio synthesis simultaneously — no manual wiring required.</p>
 
-<h2 data-since="0.1.0">The 11 semantic parameters</h2>
+<h2 data-since="0.1.0">The 11 Semantic Parameters</h2>
 <table>
-  <tr><th>Parameter</th><th>Range</th><th>Role</th></tr>
-  <tr><td><code>energy</code></td><td><code>0..1</code></td><td>Overall intensity, luminance presence and dynamic drive.</td></tr>
-  <tr><td><code>valence</code></td><td><code>0..1</code></td><td>Emotional brightness from cool introspective tones to luminous warmth.</td></tr>
-  <tr><td><code>tension</code></td><td><code>0..1</code></td><td>Harmonic friction, chromatic dispersion and micro-edge contrast.</td></tr>
-  <tr><td><code>warmth</code></td><td><code>0..1</code></td><td>Palette shift from cobalt indigo through watercolor teal to coral rose.</td></tr>
-  <tr><td><code>depth</code></td><td><code>0..1</code></td><td>Optical parallax zoom, multi-layer distance and spatial reverb depth.</td></tr>
-  <tr><td><code>density</code></td><td><code>0..1</code></td><td>Fold frequency, visual layering and harmonic voice density.</td></tr>
-  <tr><td><code>organic</code></td><td><code>0..1</code></td><td>Domain-warping curvature and delicate stippled paper grain.</td></tr>
-  <tr><td><code>motion</code></td><td><code>0..1</code></td><td>Continuous drift speed of silk layers and modulation rate.</td></tr>
-  <tr><td><code>complexity</code></td><td><code>0..1</code></td><td>Structural detail budget (capped dynamically by <code>createQualityController</code>).</td></tr>
-  <tr><td><code>rhythm</code></td><td><code>0..1</code></td><td>Breathing cadence and periodic pulse modulation.</td></tr>
-  <tr><td><code>variation</code></td><td><code>0..1</code></td><td>Deterministic seed-driven divergence via <code>sampleVariation</code> / <code>writeEffectiveParameters</code>.</td></tr>
+  <tr><th>Parameter</th><th>Visual effect (WebGL2)</th><th>Musical effect (Web Audio)</th></tr>
+  <tr><td><code>energy</code></td><td>Overall luminance, pigment saturation, bloom scale and optical crest brightness.</td><td>Slide-bass presence, pad amplitude, melody velocity and filter openness.</td></tr>
+  <tr><td><code>valence</code></td><td>Background paper warmth (cool porcelain ↔ warm blush) and bright accents.</td><td>Pentatonic register height (lower contemplative ↔ higher luminous notes) and upper pad voice.</td></tr>
+  <tr><td><code>tension</code></td><td>Chromatic edge dispersion strength and subtle optical shimmer.</td><td>Introduces airy 9th-degree harmonic colorations (<code>E4</code>/<code>E5</code>) in melodic phrases.</td></tr>
+  <tr><td><code>warmth</code></td><td>Color temperature across cobalt → teal mist → coral/peony rose palettes.</td><td>Softens note attack, enriches 2nd bass harmonic, warms lowpass cutoff and reverb damping.</td></tr>
+  <tr><td><code>depth</code></td><td>Optical parallax zoom, focus blur radius and atmospheric depth vignette.</td><td>Slide-bass body, spatial reverb wet mix and feedback tail (strictly <code>&lt;= 0.66</code>).</td></tr>
+  <tr><td><code>density</code></td><td>Silk fold frequency, smoke ribbon thickness and glass veil layering.</td><td>Note phrase density and textural air fullness.</td></tr>
+  <tr><td><code>organic</code></td><td>Domain-warping fluidity, petal asymmetry and delicate paper grain.</td><td>Pink/brown atmospheric air richness and organic timbre softness.</td></tr>
+  <tr><td><code>motion</code></td><td>Flow speed of silk, optical mist rotation, glass descent and smoke drift.</td><td>Chord progression tempo (3.2–4.8 s per chord) and melodic phrase pacing.</td></tr>
+  <tr><td><code>complexity</code></td><td>Modulates multi-octave detail within the active quality tier.</td><td>Balances polyphonic richness within the 128-sample DSP quantum budget.</td></tr>
+  <tr><td><code>rhythm</code></td><td>Breathing pulse cadence of bloom scale and optical waves.</td><td>Drives the delicate organic brush pulse cadence and phrase rhythm.</td></tr>
+  <tr><td><code>variation</code></td><td>Controlled bounded drift without runaway chaos (<code>0</code> = exact stillness).</td><td>Melodic step range and phrasing variety across repeated bars.</td></tr>
 </table>
 
-<h2 data-since="0.1.0">Validation &amp; profile registry</h2>
-<pre><code class="language-ts">import { validateSemanticParameters } from "./packages/parameters/src/index.js";
-import { createProfileRegistry, evaluateProfileMatrix } from "./packages/profiles/src/index.js";
+<h2 data-since="0.1.0">7 Expressive Profiles &amp; 77-Combination Matrix</h2>
+<p><code>packages/profiles</code> defines 7 curated profiles — <code>fluid</code>, <code>geometric</code>, <code>organic</code>, <code>atmospheric</code>, <code>abstract</code>, <code>particle</code> and <code>resonance</code> — mapped across all 11 parameters (<strong>77 verified combinations, 154 directional invariants</strong>) with conflict resolution so extreme parameter pairs never collapse into clipping, flicker or visual mud.</p>
+<pre><code class="language-ts">import { validateSemanticParameters, PARAMETER_NAMES } from "@edinstvo/sense/parameters";
+import { PROFILE_IDS } from "@edinstvo/sense/scenes";
 
-const validated = validateSemanticParameters({
-  energy: 0.58, valence: 0.62, tension: 0.22, warmth: 0.72,
-  depth: 0.65, density: 0.50, organic: 0.75, motion: 0.44,
-  complexity: 0.55, rhythm: 0.35, variation: 0.40,
-});</code></pre>
+console.log(PARAMETER_NAMES.length); // 11
+console.log(PROFILE_IDS.length);     // 7</code></pre>

@@ -1,23 +1,61 @@
-<p><code>packages/scenes</code> implements the versioned <code>SceneV1</code> schema, deterministic timeline evaluator, <code>v0 → v1</code> migrations and strict UTF-8 JSON serialization.</p>
+<p><code>packages/scenes</code> defines the versioned, declarative <code>SceneV1</code> contract — separating artistic configuration and deterministic seeds from device settings and personal data. In <strong>v0.3.0</strong>, scenes also persist the visual constructor and audio instrument selection via <code>SceneCompositionV1</code>.</p>
 
-<h2 data-since="0.1.0">SceneV1 &amp; deterministic evaluation</h2>
+<h2 data-since="0.3.0">SceneV1 &amp; SceneCompositionV1 schema</h2>
 <pre><code class="language-ts">import {
+  validateScene,
   exportScene,
   importScene,
   evaluateSceneAt,
   computeSceneStructuralSignature,
-} from "./packages/scenes/src/index.js";
+  compareSceneSignatures,
+} from "@edinstvo/sense/scenes";
 
-const raw = exportScene(sceneV1);
-const restored = importScene(raw);
-if (restored.ok) {
-  const snapshot = evaluateSceneAt(restored.value, 12.5);
-  const sig = computeSceneStructuralSignature(restored.value);
-}</code></pre>
+const scene = {
+  version: 1,
+  seed: 4242,
+  context: {
+    version: 1,
+    profile: "fluid",
+    parameters: {
+      energy: 0.62, valence: 0.72, tension: 0.18, warmth: 0.82,
+      depth: 0.58, density: 0.55, organic: 0.76, motion: 0.45,
+      complexity: 0.60, rhythm: 0.40, variation: 0.45,
+    },
+  },
+  composition: {
+    background: "deep-bloom",
+    motif: "botanical-bloom",
+    optics: "paper-grain",
+    instrument: "felt-piano",
+    motifCount: 3, // integer 1..5
+  },
+  timeline: [
+    {
+      atSeconds: 15,
+      transitionSeconds: 10,
+      easing: "smoothstep",
+      parameters: { energy: 0.78, warmth: 0.60 },
+    },
+  ],
+};
 
-<h2 data-since="0.1.0">Migrations &amp; reproducibility</h2>
+const raw = exportScene(scene);       // canonical UTF-8 JSON
+const restored = importScene(raw.value); // migrated, validated &amp; deeply frozen</code></pre>
+
+<h2 data-since="0.3.0">Validation limits (<code>SCENE_LIMITS</code>)</h2>
+<table>
+  <tr><th>Limit</th><th>Value</th><th>Purpose</th></tr>
+  <tr><td><code>maxSerializedBytes</code></td><td><code>16_384</code> (16 KB UTF-8)</td><td>Checked before <code>JSON.parse</code> to prevent payload DoS.</td></tr>
+  <tr><td><code>maxKeyframes</code></td><td><code>64</code></td><td>Maximum strictly ascending, non-overlapping keyframes in <code>timeline</code>.</td></tr>
+  <tr><td><code>maxDurationSeconds</code></td><td><code>1_800</code> (30 min)</td><td>Maximum declarative timeline horizon.</td></tr>
+  <tr><td><code>maxTransitionSeconds</code></td><td><code>300</code> (5 min)</td><td>Maximum duration of a single parameter transition.</td></tr>
+  <tr><td><code>maxSeed</code></td><td><code>0xFFFFFFFF</code></td><td>Unsigned 32-bit integer seed for <code>createSeededRng</code> (mulberry32).</td></tr>
+  <tr><td><code>minMotifCount</code> / <code>maxMotifCount</code></td><td><code>1</code> .. <code>5</code></td><td>Bounded number of motif instances (e.g. multi-flower bouquet).</td></tr>
+</table>
+
+<h2 data-since="0.1.0">Deterministic evaluation, migrations &amp; signatures</h2>
 <ul>
-  <li><strong><code>migrateScene</code>:</strong> upgrades legacy scene payloads cleanly during <code>importScene</code> with strict schema and <code>SCENE_LIMITS</code> validation.</li>
-  <li><strong><code>applySceneEasing</code> &amp; <code>SCENE_EASINGS</code>:</strong> smooth deterministic keyframe interpolation across the 30-minute timeline.</li>
-  <li><strong><code>compareSceneSignatures</code>:</strong> verifies structural reproducibility across runs for identical seeds, profiles and timestamps.</li>
+  <li><strong><code>evaluateSceneAt(scene, sessionSeconds)</code>:</strong> pure, stateless function computing all 11 semantic parameters at any timestamp using <code>linear</code>, <code>smoothstep</code> or <code>ease-in-out</code> curves.</li>
+  <li><strong><code>migrateScene</code>:</strong> upgrades legacy <code>v0</code> payloads to <code>SceneV1</code> during <code>importScene</code> while rejecting prototype-pollution keys (<code>__proto__</code>, <code>constructor</code>, <code>prototype</code>) and getters.</li>
+  <li><strong><code>computeSceneStructuralSignature</code> &amp; <code>compareSceneSignatures</code>:</strong> verifies cross-run reproducibility across seed, profile, <code>composition</code> (including <code>motifCount</code>), PRNG samples and timeline snapshots.</li>
 </ul>

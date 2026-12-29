@@ -1,4 +1,4 @@
-<p><code>packages/graphics</code> implements the WebGL2 rendering foundation for Edinstvo Sense: trusted procedural silk shaders, adaptive quality scaling, automatic CSS fallback and lossless <code>WEBGL_lose_context</code> recovery.</p>
+<p><code>packages/graphics</code> implements the WebGL2 rendering foundation and the <strong>v0.3.0 3-layer pastel visual constructor</strong>: trusted GLSL ES 3.00 shaders, zero-recompilation layer switching, responsive viewport adaptation, GPU resource tracking, adaptive quality scaling, CSS fallback and lossless <code>WEBGL_lose_context</code> recovery.</p>
 
 <div class="sense-stage" data-sense-stage>
   <div class="sense-canvas-wrap">
@@ -21,29 +21,50 @@
   </div>
 </div>
 
-<h2 data-since="0.1.0">Trusted shader architecture</h2>
-<p><code>createShaderManager</code> compiles programs strictly from <code>TRUSTED_SHADER_CATALOG</code>. Arbitrary GLSL strings from external callers are rejected before touching the GPU, and intermediate shader objects are deleted immediately after program linking.</p>
-<pre><code class="language-ts">import { createGraphicsBackend, FOUNDATION_SHADER_ID } from "@edinstvo/sense/graphics";
+<h2 data-since="0.3.0">3-Layer Pastel Visual Constructor</h2>
+<p>Instead of compiling separate shader programs for every combination, <code>FOUNDATION_SHADER_ID</code> (<code>sense.graphics.foundation.v1</code>) drives all visual layers through a single uniform vector <code>u_layers = vec4(backgroundIdx, motifIdx, opticsIdx, motifCount)</code>. Switching layers via <code>backend.setComposition(...)</code> is instantaneous with zero shader recompilation.</p>
+<table>
+  <tr><th>Layer</th><th>Allowed values</th><th>Description</th></tr>
+  <tr><td><code>background</code></td><td><code>silk-veil</code> · <code>mist-field</code> · <code>frosted-glass</code> · <code>deep-bloom</code></td><td>Atmospheric domain-warped silk, jade/cobalt watercolor mist, gallery frosted light, or Korean blush/pearl paper.</td></tr>
+  <tr><td><code>motif</code></td><td><code>none</code> · <code>botanical-bloom</code> · <code>optical-mist</code> · <code>infinite-glass</code> · <code>pastel-smoke</code></td><td>Pure field, 3-tier pastel peony/magnolia bloom, rotating blurred optical mist, infinite pearlescent light veils, or 3-ribbon pastel smoke.</td></tr>
+  <tr><td><code>optics</code></td><td><code>paper-grain</code> · <code>chromatic-veil</code> · <code>frosted-bloom</code> · <code>clean-light</code></td><td>Delicate stipple paper grain, edge chromatic dispersion, soft optical vignette, or crystal-clean light.</td></tr>
+  <tr><td><code>motifCount</code></td><td>Integer <code>1..5</code> (default <code>1</code>)</td><td>Controls the number of motif instances (e.g., 1–5 <code>botanical-bloom</code> flowers with distinct pastel hues: peony, peach-coral, smoky lavender, dusty berry, apricot cream).</td></tr>
+</table>
 
-const backend = createGraphicsBackend({
-  canvas,
-  fallbackElement,
-  initialQuality: "high",
+<h2 data-since="0.3.0">Live composition &amp; responsive viewport</h2>
+<pre><code class="language-ts">import {
+  createGraphicsBackend,
+  FOUNDATION_SHADER_ID,
+} from "@edinstvo/sense/graphics";
+
+const graphics = createGraphicsBackend({
+  gl: canvas.getContext("webgl2"),
+  width: canvas.clientWidth,
+  height: canvas.clientHeight,
+  devicePixelRatio: window.devicePixelRatio,
+  composition: {
+    background: "deep-bloom",
+    motif: "botanical-bloom",
+    optics: "paper-grain",
+    motifCount: 3,
+  },
 });
 
-backend.init();
-backend.renderFrame({
-  timeSec: 1.25,
-  seed: 42,
-  semantic: state,
-  programId: FOUNDATION_SHADER_ID,
-});</code></pre>
+// Switch layers &amp; flower count at runtime (zero shader recompilation)
+graphics.setComposition({
+  motif: "infinite-glass",
+  background: "frosted-glass",
+  optics: "clean-light",
+});
 
-<h2 data-since="0.1.0">Adaptive 60/30 FPS &amp; context recovery</h2>
-<table>
-  <tr><th>Mechanism</th><th>Behavior</th></tr>
-  <tr><td>Quality tiers</td><td>Automatic hysteresis between <code>high</code> (60 FPS, 5 FBM octaves), <code>medium</code> (60 FPS, 4 octaves) and <code>low</code> (30 FPS, 3 octaves, capped DPR).</td></tr>
-  <tr><td>Context loss</td><td>Listens to <code>webglcontextlost</code> / <code>webglcontextrestored</code>, invalidates GPU handles and recompiles trusted programs cleanly.</td></tr>
-  <tr><td>CSS fallback</td><td>Activates automatically when WebGL2 is unavailable or after repeated unrecoverable GPU faults.</td></tr>
-  <tr><td>Resource registry</td><td>Tracks all buffers, VAOs and textures with explicit <code>dispose()</code> to prevent GPU leaks.</td></tr>
-</table>
+// Adapt automatically to portrait, square or ultrawide containers
+graphics.setViewport(390, 844);
+console.log(graphics.telemetry());</code></pre>
+<p>Inside the GLSL fragment shader, coordinates are normalized with <code>fitScale = min(aspect, 1.0)</code> and multi-flower layouts automatically adapt their X/Y spread between horizontal and portrait viewports so motifs never clip.</p>
+
+<h2 data-since="0.1.0">Trusted shaders, resource budgets &amp; recovery</h2>
+<ul>
+  <li><strong>Whitelist-only compilation:</strong> <code>createShaderManager</code> only compiles programs registered in <code>TRUSTED_SHADER_CATALOG</code> (hard source size cap <code>GRAPHICS_LIMITS.maxShaderSourceBytes = 32768</code>). Intermediate shader objects are deleted immediately after linking.</li>
+  <li><strong>Adaptive quality:</strong> <code>createQualityController</code> steps between <code>high</code> (60 FPS, 5 FBM octaves), <code>medium</code> (4 octaves) and <code>low</code> (30 FPS, 3 octaves, reduced resolution scale) with hysteresis.</li>
+  <li><strong>Context loss &amp; CSS fallback:</strong> call <code>handleContextLost()</code> and <code>handleContextRestored()</code> on WebGL context events to invalidate stale GPU handles and transparently recompile; when WebGL2 is absent, pass <code>cssFallbackSurface</code> to engage <code>createCssFallbackBackend</code>.</li>
+</ul>

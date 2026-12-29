@@ -1,26 +1,45 @@
-<!-- lead: packages/audio: Web Audio API / AudioWorklet, пентатонический ambient-пэд + войлочные капли, zero-alloc DSP и SafetyLimiter -1 dBFS. -->
-<p><code>packages/audio</code> реализует процедурный синтез звука в реальном времени без аллокаций в аудиокванте, синхронный графической подсистеме через Web Audio API и <code>AudioWorklet</code>.</p>
+<!-- lead: Процедурный звук в реальном времени через Web Audio API / AudioWorklet: 4-слойная музыка со слайд-басом, 5 инструментов, SafetyLimiter и адаптивный DSP. -->
+<p><code>packages/audio</code> реализует zero-alloc процедурный синтез музыки в реальном времени через Web Audio API и <code>AudioWorklet</code>, синхронизированный с графикой. В <strong>v0.3.0</strong> добавлена полноценная 4-слойная гармоническая аранжировка и выбор из 5 процедурных инструментов.</p>
 
-<h2 data-since="0.2.0">Музыкальный пентатонический синтез</h2>
-<p>Доверенная программа <code>sense.audio.foundation.v1</code> объединяет три слоя в светлой пентатонике D major (<code>D3..A5</code>) — без глиссандо-сирен и секундного зацикливания:</p>
+<h2 data-since="0.3.0">4-слойная аранжировка и слайд-бас</h2>
+<p>И детерминированный TypeScript-процессор, и браузерный <code>AudioWorklet</code> синтезируют 4 согласованных слоя на базе 4-аккордовой модальной прогрессии (<code>Dmaj9 → Bm7 → Gmaj7 → A6/9</code>, смена каждые 3.2–4.8 с в зависимости от <code>motion</code>):</p>
 <ul>
-  <li><strong>Облачная подложка:</strong> 3 мягко дышащих синус-голоса (тоника, квинта, терция).</li>
-  <li><strong>4 полифонических войлочных/хрустальных голоса:</strong> органическое нециклическое расписание нот, управляемое <code>motion</code>, <code>rhythm</code>, <code>density</code> и <code>variation</code>, с мягкой атакой 35–70 мс и естественным затуханием обертонов.</li>
-  <li><strong>Атмосфера и стерео-пространство:</strong> отфильтрованный коричневый/розовый воздух и предвыделенный <code>SpatialDelay</code> с жёстким лимитом обратной связи (<code>&lt;= 0.72</code>).</li>
+  <li><strong>Тёплый слайд-бас (Portamento Glide):</strong> плавно скользит (<code>320 мс</code>) между корнями аккордов (<code>D2 → B2 → G2 → A2</code>) с мягкой 2-й гармоникой — отлично читается и в наушниках, и на динамиках ноутбука/телефона.</li>
+  <li><strong>Эволюционирующий стерео-пэд:</strong> 3 мягко дышащих синус-голоса с гладким голосоведением (<code>650 мс</code>) вслед за сменой аккорда.</li>
+  <li><strong>Фразовая мелодия (4 полифонических голоса):</strong> играет осмысленные 2–4-нотные фразы с паузами-вдохами, притягиваясь к тонам текущего аккорда в пентатонике D-major (<code>D3..A5</code>).</li>
+  <li><strong>Органический пульс и пространство:</strong> деликатный ритмический импульс от <code>rhythm</code>, фильтрованный розовый/коричневый воздух и предвыделенный стерео <code>SpatialDelay</code> (жёсткий предел обратной связи <code>&lt;= 0.72</code>).</li>
 </ul>
+
+<h2 data-since="0.3.0">5 процедурных инструментов на выбор</h2>
+<table>
+  <tr><th>Идентификатор</th><th>Характер тембра и огибающей</th><th>Регистр и обертон</th></tr>
+  <tr><td><code>felt-piano</code></td><td>Мягкий войлочный молоточек (атака 35–70 мс), бархатный спад 2.2–3.6 с, сбалансированный пэд.</td><td><code>A3..F#5</code> · затухающая 2× гармоника</td></tr>
+  <tr><td><code>singing-bowl</code></td><td>Плавное раскрытие поющей чаши (атака 160–340 мс), длинный шлейф 4.2–6.4 с и биение 1.6 Гц.</td><td><code>D3..B4</code> · ингармоническая мода чаши <code>2.756×</code></td></tr>
+  <tr><td><code>kalimba-water</code></td><td>Округлая хрустальная атака (8–18 мс), живые нежные капли калимбы/воды.</td><td><code>E4..A5</code> · яркий короткий 2× обертон</td></tr>
+  <tr><td><code>warm-strings</code></td><td>Медленное смычковое нарастание (420–780 мс), глубокий тёплый пэд и хорус 0.45 Гц.</td><td><code>D3..D5</code> · квинта с расстройкой <code>1.501×</code></td></tr>
+  <tr><td><code>rain-wind</code></td><td>Многослойный дышащий дождь и тёплый ветер с редкими далёкими пентатоническими каплями.</td><td><code>F#4..A5</code> · усиленный 4.8× слой воздуха</td></tr>
+</table>
 
 <pre><code class="language-ts">import {
   createAudioBackend,
+  AUDIO_INSTRUMENT_IDS,
   FOUNDATION_AUDIO_PROGRAM_ID,
 } from "@edinstvo/sense/audio";
 
-const audio = createAudioBackend({ context: audioContext });</code></pre>
+const audio = createAudioBackend({
+  context: new AudioContext(),
+  instrument: "felt-piano",
+});
 
-<h2 data-since="0.2.0">Fail-safe SafetyLimiter и адаптивный DSP</h2>
+// Плавное переключение инструмента на лету (синхронизируется с AudioWorklet)
+audio.setInstrument("singing-bowl");
+console.log(audio.telemetry().instrument); // "singing-bowl"</code></pre>
+
+<h2 data-since="0.2.0">Fail-safe SafetyLimiter, защита от NaN и адаптивный DSP</h2>
 <table>
-  <tr><th>Механизм</th><th>Поведение</th></tr>
-  <tr><td><code>createSafetyLimiter</code></td><td>DC-blocker (20 Гц), пик-лимитер <code>-1 dBFS</code> (<code>0.891</code>), slew-rate guard (<code>0.12/сэмпл</code>) и мгновенный fail-safe mute при <code>NaN</code>/<code>Infinity</code>.</td></tr>
-  <tr><td>Защита от NaN-poisoning</td><td>Все DSP-примитивы (осциллятор, SVF-фильтр, сглаживатель, стерео-дилей) санитизируют неконечные входы без повреждения состояния.</td></tr>
-  <tr><td>Адаптивное качество</td><td><code>createAudioQualityController</code> переключает <code>high</code> / <code>medium</code> / <code>low</code> с гистерезисом по 60% бюджета кванта (128 сэмплов).</td></tr>
-  <tr><td>Системные прерывания</td><td><code>handleInterruption()</code> / <code>handleResume()</code> мягко уводят выход в тишину и восстанавливают звук после звонков и смены устройства.</td></tr>
+  <tr><th>Защита</th><th>Поведение и жёсткие лимиты (<code>AUDIO_LIMITS</code>)</th></tr>
+  <tr><td><code>createSafetyLimiter</code></td><td>DC-blocker 20 Гц, потолок <code>-1 dBFS</code> (<code>0.891</code>), защита скорости нарастания (<code>0.12/сэмпл</code>), лимит громкости <code>0.85</code> и мгновенный fail-safe mute при <code>NaN</code>/<code>Infinity</code> или амплитуде <code>&gt; 16.0</code>.</td></tr>
+  <tr><td>Защита от NaN-poisoning</td><td>Каждый DSP-примитив (осциллятор, TPT SVF-фильтр, сглаживатель, дилей) санирует неконечные входы без отравления внутреннего состояния.</td></tr>
+  <tr><td>Адаптивное качество</td><td><code>createAudioQualityController</code> масштабирует полифонию, шумовые слои и дилей между <code>high</code> / <code>medium</code> / <code>low</code> с гистерезисом при 60% бюджета кванта (128 сэмплов).</td></tr>
+  <tr><td>Системные прерывания</td><td><code>handleInterruption()</code> / <code>handleResume()</code> корректно заглушают и восстанавливают звук после звонков iOS/Android, сворачивания вкладки и скачков задержки Bluetooth.</td></tr>
 </table>

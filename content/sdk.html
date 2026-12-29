@@ -1,21 +1,42 @@
-<p><code>packages/sdk</code> exposes the public host-application facade via <code>createPublicEngine</code> and re-exports the <code>SceneV1</code> contract.</p>
+<p><code>packages/sdk</code> exposes the safe, host-facing facade <code>createPublicEngine</code>. Every external payload crosses a strict security-by-design boundary: prototype pollution, getters, proxies, cross-realm anomalies and out-of-range values are rejected as typed <code>Result</code> errors without throwing uncaught exceptions.</p>
 
-<h2 data-since="0.1.0">Public engine facade</h2>
+<h2 data-since="0.1.0">Creating a PublicEngine</h2>
 <pre><code class="language-ts">import {
   createPublicEngine,
   createLoadDiagnostics,
   SDK_LIMITS,
-} from "./packages/sdk/src/index.js";
+} from "@edinstvo/sense/sdk";
 
-const engine = createPublicEngine({
+const created = createPublicEngine({
+  registry: profileRegistry,
   graphics: graphicsBackend,
   audio: audioBackend,
-  profiles: profileRegistry,
-});</code></pre>
+  clock, // optional custom monotonic clock
+});
 
-<h2 data-since="0.1.0">Cross-realm validation &amp; LoadDiagnostics</h2>
+if (!created.ok) {
+  console.error(created.error);
+} else {
+  const engine = created.value;
+}</code></pre>
+
+<h2 data-since="0.1.0">Complete PublicEngine API reference</h2>
+<table>
+  <tr><th>Method</th><th>Signature</th><th>Behavior</th></tr>
+  <tr><td><code>prepare(scene)</code></td><td><code>(unknown) =&gt; Promise&lt;Result&lt;void, EngineError&gt;&gt;</code></td><td>Validates &amp; freezes a <code>SceneV1</code> (including optional <code>timeline</code> &amp; <code>composition</code>), compiles trusted shaders and arms audio/graphics backends.</td></tr>
+  <tr><td><code>start()</code></td><td><code>() =&gt; Promise&lt;Result&lt;void, EngineError&gt;&gt;</code></td><td>Atomically opens the <code>SessionGate</code> so graphics and audio begin on the exact same session frame.</td></tr>
+  <tr><td><code>updateParameters(params)</code></td><td><code>(unknown) =&gt; Promise&lt;Result&lt;void, EngineError&gt;&gt;</code></td><td>Validates all 11 semantic parameters, coalesces high-frequency bursts and stages a smooth transition across both outputs.</td></tr>
+  <tr><td><code>pause()</code> / <code>resume()</code></td><td><code>() =&gt; Promise&lt;Result&lt;void, EngineError&gt;&gt;</code></td><td>Suspends/resumes the session clock, silences audio cleanly and preserves scene state.</td></tr>
+  <tr><td><code>stop()</code></td><td><code>() =&gt; Promise&lt;Result&lt;void, EngineError&gt;&gt;</code></td><td>Stops active playback cleanly while keeping resources ready for a fresh <code>prepare()</code>.</td></tr>
+  <tr><td><code>dispose()</code></td><td><code>() =&gt; Promise&lt;Result&lt;void, EngineError&gt;&gt;</code></td><td>Idempotently releases all GPU/audio handles and wipes ephemeral session state (<code>snapshot().scene === null</code>).</td></tr>
+  <tr><td><code>exportScene()</code></td><td><code>() =&gt; Result&lt;string, SceneError | EngineError&gt;</code></td><td>Exports the active scene (parameters, seed, timeline, composition) as canonical UTF-8 JSON without PII or device settings.</td></tr>
+  <tr><td><code>snapshot()</code></td><td><code>() =&gt; PublicEngineSnapshot</code></td><td>Returns a deeply frozen snapshot of lifecycle state, active scene, parameters and load diagnostics.</td></tr>
+  <tr><td><code>subscribe(listener)</code></td><td><code>(fn) =&gt; () =&gt; void</code></td><td>Registers an isolated FIFO event subscriber (exceptions inside user callbacks never crash the engine).</td></tr>
+</table>
+
+<h2 data-since="0.1.0">Dynamic limits &amp; LoadDiagnostics</h2>
+<p><code>createLoadDiagnostics</code> tracks frame/quantum pressure and dynamically adapts atomic operation deadlines using the <strong>500 ms + 500 ms grace extension</strong> scheme (ADR-0006): if an atomic operation finishes early, the gate releases immediately; under heavy load it may extend in 500 ms steps up to the hard ceiling in <code>SDK_LIMITS</code>.</p>
 <ul>
-  <li><strong><code>normalizeUntrustedRecord</code> &amp; <code>isPlainRecord</code>:</strong> rejects prototype-polluted objects, non-finite numbers, out-of-range parameters and cross-realm anomalies without uncaught exceptions.</li>
-  <li><strong><code>createLoadDiagnostics</code>:</strong> adapts atomic operation deadlines (<code>500 ms + 500 ms</code> grace extensions) to live system load while preserving hard upper bounds in <code>SDK_LIMITS</code>.</li>
-  <li><strong>Post-quantum cryptography (ADR-0003):</strong> classical non-PQC cryptographic primitives are prohibited; any future signing or key exchange uses NIST PQC (<code>ML-KEM</code>, <code>ML-DSA</code>, <code>SLH-DSA</code>).</li>
+  <li><strong>Cross-realm normalization:</strong> <code>normalizeUntrustedRecord</code> and <code>isPlainRecord</code> accept plain objects from iframes/workers while blocking <code>__proto__</code>, <code>constructor</code>, <code>prototype</code>, accessors and non-finite numbers.</li>
+  <li><strong>Post-quantum cryptography (ADR-0003):</strong> classical non-PQC cryptographic primitives are prohibited across the engine; any future signing or key exchange must use NIST PQC standards (<code>ML-KEM</code>, <code>ML-DSA</code>, <code>SLH-DSA</code>).</li>
 </ul>

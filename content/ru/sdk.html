@@ -1,22 +1,43 @@
-<!-- lead: packages/sdk: createPublicEngine, кросс-реалм валидация, LoadDiagnostics и политика NIST PQC. -->
-<p><code>packages/sdk</code> предоставляет публичный фасад для хост-приложений через <code>createPublicEngine</code> и ре-экспортирует контракт <code>SceneV1</code>.</p>
+<!-- lead: Публичный фасад PublicEngine, полный справочник методов, кросс-реалм валидация, динамические лимиты 500+500 мс и политика PQC. -->
+<p><code>packages/sdk</code> предоставляет безопасный фасад для хост-приложений через <code>createPublicEngine</code>. Любой внешний ввод проходит границу security-by-design: prototype pollution, геттеры, прокси, кросс-реалм аномалии и значения вне диапазона отклоняются типизированным <code>Result</code> без неперехваченных исключений.</p>
 
-<h2 data-since="0.1.0">Публичный фасад движка</h2>
+<h2 data-since="0.1.0">Создание PublicEngine</h2>
 <pre><code class="language-ts">import {
   createPublicEngine,
   createLoadDiagnostics,
   SDK_LIMITS,
-} from "./packages/sdk/src/index.js";
+} from "@edinstvo/sense/sdk";
 
-const engine = createPublicEngine({
+const created = createPublicEngine({
+  registry: profileRegistry,
   graphics: graphicsBackend,
   audio: audioBackend,
-  profiles: profileRegistry,
-});</code></pre>
+  clock, // опциональные монотонные часы
+});
 
-<h2 data-since="0.1.0">Кросс-реалм валидация и LoadDiagnostics</h2>
+if (!created.ok) {
+  console.error(created.error);
+} else {
+  const engine = created.value;
+}</code></pre>
+
+<h2 data-since="0.1.0">Полный справочник методов PublicEngine</h2>
+<table>
+  <tr><th>Метод</th><th>Сигнатура</th><th>Поведение</th></tr>
+  <tr><td><code>prepare(scene)</code></td><td><code>(unknown) =&gt; Promise&lt;Result&lt;void, EngineError&gt;&gt;</code></td><td>Валидирует и замораживает <code>SceneV1</code> (включая <code>timeline</code> и <code>composition</code>), компилирует доверенные шейдеры и готовит выходы.</td></tr>
+  <tr><td><code>start()</code></td><td><code>() =&gt; Promise&lt;Result&lt;void, EngineError&gt;&gt;</code></td><td>Атомарно открывает <code>SessionGate</code>, запуская графику и звук строго в одном сессионном кадре.</td></tr>
+  <tr><td><code>updateParameters(params)</code></td><td><code>(unknown) =&gt; Promise&lt;Result&lt;void, EngineError&gt;&gt;</code></td><td>Валидирует все 11 семантических параметров, коалесцирует частые обновления и плавно переводит оба выхода.</td></tr>
+  <tr><td><code>pause()</code> / <code>resume()</code></td><td><code>() =&gt; Promise&lt;Result&lt;void, EngineError&gt;&gt;</code></td><td>Приостанавливает/возобновляет сессионные часы, мягко заглушает звук и сохраняет состояние сцены.</td></tr>
+  <tr><td><code>stop()</code></td><td><code>() =&gt; Promise&lt;Result&lt;void, EngineError&gt;&gt;</code></td><td>Корректно останавливает генерацию, оставляя движок готовым к новому <code>prepare()</code>.</td></tr>
+  <tr><td><code>dispose()</code></td><td><code>() =&gt; Promise&lt;Result&lt;void, EngineError&gt;&gt;</code></td><td>Идемпотентно освобождает все GPU/аудио-ресурсы и очищает эфемерное состояние (<code>snapshot().scene === null</code>).</td></tr>
+  <tr><td><code>exportScene()</code></td><td><code>() =&gt; Result&lt;string, SceneError | EngineError&gt;</code></td><td>Экспортирует активную сцену (параметры, seed, timeline, composition) в канонический UTF-8 JSON без ПДн и настроек устройства.</td></tr>
+  <tr><td><code>snapshot()</code></td><td><code>() =&gt; PublicEngineSnapshot</code></td><td>Возвращает рекурсивно замороженный снимок состояния FSM, активной сцены, параметров и диагностики нагрузки.</td></tr>
+  <tr><td><code>subscribe(listener)</code></td><td><code>(fn) =&gt; () =&gt; void</code></td><td>Регистрирует изолированного FIFO-подписчика (исключения в пользовательском коллбэке не ломают движок).</td></tr>
+</table>
+
+<h2 data-since="0.1.0">Динамические лимиты и LoadDiagnostics</h2>
+<p><code>createLoadDiagnostics</code> отслеживает нагрузку и динамически адаптирует дедлайны атомарных операций по схеме <strong>500 мс + 500 мс</strong> (ADR-0006): если операция завершается раньше — ячейка освобождается мгновенно; при высокой нагрузке дедлайн продлевается шагами по 500 мс в пределах жёсткого потолка <code>SDK_LIMITS</code>.</p>
 <ul>
-  <li><strong><code>normalizeUntrustedRecord</code> и <code>isPlainRecord</code>:</strong> отклоняют объекты с загрязнением прототипа, <code>NaN</code>/<code>Infinity</code>, выходы за границы и кросс-реалм аномалии без необработанных исключений.</li>
-  <li><strong><code>createLoadDiagnostics</code>:</strong> подстраивает дедлайны атомарных операций (<code>500 + 500 мс</code>) под текущую нагрузку с соблюдением жёстких верхних границ <code>SDK_LIMITS</code>.</li>
-  <li><strong>Постквантовая криптография (ADR-0003):</strong> классические не-PQC примитивы запрещены; для любых подписей и обмена ключами применяются стандарты NIST PQC (<code>ML-KEM</code>, <code>ML-DSA</code>, <code>SLH-DSA</code>).</li>
+  <li><strong>Кросс-реалм нормализация:</strong> <code>normalizeUntrustedRecord</code> и <code>isPlainRecord</code> принимают чистые объекты из iframe/worker и блокируют <code>__proto__</code>, <code>constructor</code>, <code>prototype</code>, аксессоры и нечисловые/неконечные значения.</li>
+  <li><strong>Постквантовая криптография (ADR-0003):</strong> классические не-PQC криптоалгоритмы запрещены; любые будущие подписи и обмен ключами обязаны использовать стандарты NIST PQC (<code>ML-KEM</code>, <code>ML-DSA</code>, <code>SLH-DSA</code>).</li>
 </ul>

@@ -1,34 +1,117 @@
-<p>Edinstvo Sense is a zero-framework TypeScript monorepo. All 7 core packages run client-side in modern browsers and include independent Node.js 22+ contract tests.</p>
+<p><strong>Edinstvo Sense</strong> ships as a single zero-dependency ESM + TypeScript package (<code>@edinstvo/sense</code>) bundling all 8 client-side engine modules: <code>core</code>, <code>parameters</code>, <code>scenes</code>, <code>profiles</code>, <code>runtime</code>, <code>graphics</code>, <code>audio</code> and <code>sdk</code>.</p>
 
-<h2>Install from npm</h2>
+<h2 data-since="0.2.0">Install from npm</h2>
 <pre><code class="language-bash">npm i @edinstvo/sense</code></pre>
+<p>Every release is published via GitHub Actions <strong>OIDC Trusted Publishing</strong> with a signed Sigstore Provenance attestation. Zero runtime dependencies, strict ESM, full TypeScript declarations (<code>.d.ts</code>) included.</p>
+
+<h2 data-since="0.2.0">Package entry points &amp; subpath exports</h2>
+<table>
+  <tr><th>Import path</th><th>Purpose</th></tr>
+  <tr><td><code>@edinstvo/sense</code></td><td>Full re-export of all 8 subsystems (recommended for most apps).</td></tr>
+  <tr><td><code>@edinstvo/sense/sdk</code></td><td><code>createPublicEngine</code>, <code>createLoadDiagnostics</code>, <code>SDK_LIMITS</code>, cross-realm validation.</td></tr>
+  <tr><td><code>@edinstvo/sense/graphics</code></td><td><code>createGraphicsBackend</code>, <code>createCssFallbackBackend</code>, 3-layer pastel visual constructor, <code>setComposition</code>, <code>setViewport</code>.</td></tr>
+  <tr><td><code>@edinstvo/sense/audio</code></td><td><code>createAudioBackend</code>, 5 procedural instruments, <code>setInstrument</code>, <code>SafetyLimiter</code>, <code>AudioWorklet</code> source.</td></tr>
+  <tr><td><code>@edinstvo/sense/scenes</code></td><td><code>SceneV1</code>, <code>SceneCompositionV1</code>, <code>exportScene</code>, <code>importScene</code>, <code>evaluateSceneAt</code>, migrations.</td></tr>
+  <tr><td><code>@edinstvo/sense/profiles</code></td><td><code>createProfileRegistry</code>, 7 expressive profiles, 77-combination mapping matrix.</td></tr>
+  <tr><td><code>@edinstvo/sense/parameters</code></td><td>11 normalized semantic parameters (<code>[0..1]</code>) and deterministic <code>variation</code> model.</td></tr>
+  <tr><td><code>@edinstvo/sense/runtime</code></td><td>10-state FSM, <code>SessionGate</code> (64/32-bit), <code>SyncCoordinator</code>, FIFO event bus.</td></tr>
+  <tr><td><code>@edinstvo/sense/core</code></td><td>Shared timeline clock, lifecycle transition table, result &amp; error primitives.</td></tr>
+</table>
+
+<h2 data-since="0.3.0">End-to-end Quick Start (WebGL2 + Web Audio)</h2>
 <pre><code class="language-ts">import {
   createPublicEngine,
   createGraphicsBackend,
+  createAudioBackend,
+  createProfileRegistry,
   FOUNDATION_SHADER_ID,
-} from "@edinstvo/sense";</code></pre>
+  FOUNDATION_AUDIO_PROGRAM_ID,
+  isTrustedShaderProgram,
+  isTrustedAudioProgram,
+} from "@edinstvo/sense";
 
-<h2>Clone the repository</h2>
+// 1. Attach WebGL2 canvas (with automatic CSS fallback if WebGL2 is unavailable)
+const gl = canvas.getContext("webgl2");
+const graphics = createGraphicsBackend({
+  gl,
+  width: canvas.clientWidth,
+  height: canvas.clientHeight,
+  devicePixelRatio: window.devicePixelRatio,
+  composition: {
+    background: "deep-bloom",
+    motif: "botanical-bloom",
+    optics: "paper-grain",
+    motifCount: 3,
+  },
+});
+
+// 2. Attach Web Audio API context (must be created/resumed on user gesture)
+const audioCtx = new AudioContext();
+const audio = createAudioBackend({
+  context: audioCtx,
+  instrument: "felt-piano",
+});
+
+// 3. Register a profile binding graphics &amp; audio programs
+const registry = createProfileRegistry({
+  graphics: isTrustedShaderProgram,
+  audio: isTrustedAudioProgram,
+});
+registry.register({
+  id: "fluid",
+  revision: 1,
+  programs: {
+    graphics: FOUNDATION_SHADER_ID,
+    audio: FOUNDATION_AUDIO_PROGRAM_ID,
+  },
+  sample: () =&gt; ({ centerX: 0, centerY: 0, spread: 0.5, depth: 0.6, activity: 0.5, pulse: 0.4 }),
+});
+
+// 4. Create the public engine, prepare a SceneV1 and start
+const created = createPublicEngine({ registry, graphics, audio });
+if (!created.ok) throw new Error(created.error.code);
+const engine = created.value;
+
+await engine.prepare({
+  version: 1,
+  seed: 42,
+  context: {
+    version: 1,
+    profile: "fluid",
+    parameters: {
+      energy: 0.62, valence: 0.72, tension: 0.18, warmth: 0.82,
+      depth: 0.58, density: 0.55, organic: 0.76, motion: 0.45,
+      complexity: 0.60, rhythm: 0.40, variation: 0.45,
+    },
+  },
+  composition: {
+    background: "deep-bloom",
+    motif: "botanical-bloom",
+    optics: "paper-grain",
+    instrument: "felt-piano",
+    motifCount: 3,
+  },
+});
+
+await engine.start();
+
+// Resize responsively whenever the container changes size
+window.addEventListener("resize", () =&gt; {
+  graphics.setViewport(canvas.clientWidth, canvas.clientHeight);
+});</code></pre>
+
+<h2>Local development &amp; verification</h2>
+<p>Requires <strong>Node.js 22+</strong>. Clone the repository and run the full architecture, typecheck, build and 128-test verification suite:</p>
 <pre><code class="language-bash">git clone https://github.com/EdinstvoAI/sense.git
-cd sense</code></pre>
+cd sense
+git checkout dev
+npm --prefix docs/architecture ci
+npm test</code></pre>
 
-<h2>Run verification suites</h2>
-<pre><code class="language-bash"># Architecture &amp; AST dependency boundary checks
-npm --prefix docs/architecture test
-
-# All 7 shipped packages (v0.1.0)
-npm --prefix packages/core test
-npm --prefix packages/parameters test
-npm --prefix packages/profiles test
-npm --prefix packages/runtime test
-npm --prefix packages/scenes test
-npm --prefix packages/sdk test
-npm --prefix packages/graphics test</code></pre>
-
-<h2>Browser requirements</h2>
+<h2>Browser requirements &amp; graceful fallbacks</h2>
 <table>
-  <tr><th>Subsystem</th><th>Requirement</th><th>Fallback</th></tr>
-  <tr><td>Graphics</td><td>WebGL 2.0 (Chrome, Safari, Firefox, Edge)</td><td>Automatic <code>createCssFallbackBackend</code> surface</td></tr>
-  <tr><td>Atomic sync</td><td><code>SharedArrayBuffer</code> + <code>Atomics</code> (64-bit / 32-bit)</td><td>Automatic single-thread <code>SessionGate</code></td></tr>
-  <tr><td>Audio (issue #10)</td><td>Web Audio API + <code>AudioWorklet</code></td><td>Deterministic session clock</td></tr>
+  <tr><th>Subsystem</th><th>Requirement</th><th>Fallback / Behavior</th></tr>
+  <tr><td>Graphics</td><td>WebGL 2.0 (Chrome, Safari, Firefox, Edge)</td><td>Automatic <code>createCssFallbackBackend</code> surface if <code>gl</code> is <code>null</code>; automatic recovery on <code>WEBGL_lose_context</code>.</td></tr>
+  <tr><td>Audio</td><td>Web Audio API + <code>AudioWorklet</code></td><td>Deterministic fallback processor + <code>SafetyLimiter</code> (<code>-1 dBFS</code>) and iOS/Android interruption recovery.</td></tr>
+  <tr><td>Atomic sync</td><td><code>SharedArrayBuffer</code> + <code>Atomics</code> (64-bit / 32-bit)</td><td>Automatic portable 32-bit or single-thread <code>SessionGate</code> when COOP/COEP headers are absent.</td></tr>
 </table>

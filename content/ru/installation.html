@@ -1,35 +1,118 @@
-<!-- lead: Клонируйте EdinstvoAI/sense и запустите архитектурные проверки и тесты всех 7 пакетов. -->
-<p>Edinstvo Sense — TypeScript-монорепозиторий без UI-фреймворков. Все 7 пакетов ядра работают на клиенте в современных браузерах и покрыты независимыми контрактными тестами на Node.js 22+.</p>
+<!-- lead: Установка @edinstvo/sense из npm, все точки входа, полный пример запуска WebGL2 + Web Audio и системные требования. -->
+<p><strong>Edinstvo Sense</strong> поставляется единым ESM + TypeScript пакетом без зависимостей (<code>@edinstvo/sense</code>), объединяющим все 8 клиентских модулей движка: <code>core</code>, <code>parameters</code>, <code>scenes</code>, <code>profiles</code>, <code>runtime</code>, <code>graphics</code>, <code>audio</code> и <code>sdk</code>.</p>
 
-<h2>Установка из npm</h2>
+<h2 data-since="0.2.0">Установка из npm</h2>
 <pre><code class="language-bash">npm i @edinstvo/sense</code></pre>
+<p>Каждый релиз публикуется через GitHub Actions <strong>OIDC Trusted Publishing</strong> с криптографической подписью Sigstore Provenance. Ноль внешних зависимостей, строгий ESM и полные типы TypeScript (<code>.d.ts</code>) из коробки.</p>
+
+<h2 data-since="0.2.0">Точки входа и subpath-экспорты</h2>
+<table>
+  <tr><th>Путь импорта</th><th>Назначение</th></tr>
+  <tr><td><code>@edinstvo/sense</code></td><td>Полный реэкспорт всех 8 подсистем (рекомендуется для большинства приложений).</td></tr>
+  <tr><td><code>@edinstvo/sense/sdk</code></td><td><code>createPublicEngine</code>, <code>createLoadDiagnostics</code>, <code>SDK_LIMITS</code>, кросс-реалм валидация.</td></tr>
+  <tr><td><code>@edinstvo/sense/graphics</code></td><td><code>createGraphicsBackend</code>, <code>createCssFallbackBackend</code>, 3-слойный пастельный конструктор, <code>setComposition</code>, <code>setViewport</code>.</td></tr>
+  <tr><td><code>@edinstvo/sense/audio</code></td><td><code>createAudioBackend</code>, 5 процедурных инструментов, <code>setInstrument</code>, <code>SafetyLimiter</code>, код <code>AudioWorklet</code>.</td></tr>
+  <tr><td><code>@edinstvo/sense/scenes</code></td><td><code>SceneV1</code>, <code>SceneCompositionV1</code>, <code>exportScene</code>, <code>importScene</code>, <code>evaluateSceneAt</code>, миграции.</td></tr>
+  <tr><td><code>@edinstvo/sense/profiles</code></td><td><code>createProfileRegistry</code>, 7 генеративных профилей, матрица из 77 сочетаний.</td></tr>
+  <tr><td><code>@edinstvo/sense/parameters</code></td><td>11 нормализованных семантических параметров (<code>[0..1]</code>) и детерминированная модель <code>variation</code>.</td></tr>
+  <tr><td><code>@edinstvo/sense/runtime</code></td><td>10-состояний FSM, <code>SessionGate</code> (64/32-бит), <code>SyncCoordinator</code>, FIFO-шина событий.</td></tr>
+  <tr><td><code>@edinstvo/sense/core</code></td><td>Единая шкала времени, таблица переходов жизненного цикла, типы <code>Result</code> и ошибок.</td></tr>
+</table>
+
+<h2 data-since="0.3.0">Полный пример запуска (WebGL2 + Web Audio)</h2>
 <pre><code class="language-ts">import {
   createPublicEngine,
   createGraphicsBackend,
+  createAudioBackend,
+  createProfileRegistry,
   FOUNDATION_SHADER_ID,
-} from "@edinstvo/sense";</code></pre>
+  FOUNDATION_AUDIO_PROGRAM_ID,
+  isTrustedShaderProgram,
+  isTrustedAudioProgram,
+} from "@edinstvo/sense";
 
-<h2>Клонирование репозитория</h2>
+// 1. Подключаем WebGL2 canvas (с автоматическим CSS-фоллбэком, если WebGL2 недоступен)
+const gl = canvas.getContext("webgl2");
+const graphics = createGraphicsBackend({
+  gl,
+  width: canvas.clientWidth,
+  height: canvas.clientHeight,
+  devicePixelRatio: window.devicePixelRatio,
+  composition: {
+    background: "deep-bloom",
+    motif: "botanical-bloom",
+    optics: "paper-grain",
+    motifCount: 3,
+  },
+});
+
+// 2. Подключаем Web Audio API (создавать/возобновлять по клику пользователя)
+const audioCtx = new AudioContext();
+const audio = createAudioBackend({
+  context: audioCtx,
+  instrument: "felt-piano",
+});
+
+// 3. Регистрируем профиль, связывающий доверенные программы графики и звука
+const registry = createProfileRegistry({
+  graphics: isTrustedShaderProgram,
+  audio: isTrustedAudioProgram,
+});
+registry.register({
+  id: "fluid",
+  revision: 1,
+  programs: {
+    graphics: FOUNDATION_SHADER_ID,
+    audio: FOUNDATION_AUDIO_PROGRAM_ID,
+  },
+  sample: () =&gt; ({ centerX: 0, centerY: 0, spread: 0.5, depth: 0.6, activity: 0.5, pulse: 0.4 }),
+});
+
+// 4. Создаём движок, подготавливаем SceneV1 и запускаем сессию
+const created = createPublicEngine({ registry, graphics, audio });
+if (!created.ok) throw new Error(created.error.code);
+const engine = created.value;
+
+await engine.prepare({
+  version: 1,
+  seed: 42,
+  context: {
+    version: 1,
+    profile: "fluid",
+    parameters: {
+      energy: 0.62, valence: 0.72, tension: 0.18, warmth: 0.82,
+      depth: 0.58, density: 0.55, organic: 0.76, motion: 0.45,
+      complexity: 0.60, rhythm: 0.40, variation: 0.45,
+    },
+  },
+  composition: {
+    background: "deep-bloom",
+    motif: "botanical-bloom",
+    optics: "paper-grain",
+    instrument: "felt-piano",
+    motifCount: 3,
+  },
+});
+
+await engine.start();
+
+// Адаптивная подстройка при изменении размера контейнера или окна
+window.addEventListener("resize", () =&gt; {
+  graphics.setViewport(canvas.clientWidth, canvas.clientHeight);
+});</code></pre>
+
+<h2>Локальная разработка и проверка</h2>
+<p>Требуется <strong>Node.js 22+</strong>. Клонируйте репозиторий и запустите полный цикл проверок (AST-границы, строгий TypeScript, сборка <code>dist/</code> и все <strong>128/128</strong> тестов):</p>
 <pre><code class="language-bash">git clone https://github.com/EdinstvoAI/sense.git
-cd sense</code></pre>
+cd sense
+git checkout dev
+npm --prefix docs/architecture ci
+npm test</code></pre>
 
-<h2>Запуск проверок и тестов</h2>
-<pre><code class="language-bash"># Архитектурные границы и AST-проверка зависимостей
-npm --prefix docs/architecture test
-
-# Все 7 пакетов (v0.1.0)
-npm --prefix packages/core test
-npm --prefix packages/parameters test
-npm --prefix packages/profiles test
-npm --prefix packages/runtime test
-npm --prefix packages/scenes test
-npm --prefix packages/sdk test
-npm --prefix packages/graphics test</code></pre>
-
-<h2>Требования браузера</h2>
+<h2>Требования к браузеру и отказоустойчивость</h2>
 <table>
-  <tr><th>Подсистема</th><th>Требование</th><th>Фоллбэк</th></tr>
-  <tr><td>Графика</td><td>WebGL 2.0 (Chrome, Safari, Firefox, Edge)</td><td>Автоматическая поверхность <code>createCssFallbackBackend</code></td></tr>
-  <tr><td>Атомарная синхронизация</td><td><code>SharedArrayBuffer</code> + <code>Atomics</code> (64/32 бит)</td><td>Автоматический однопоточный <code>SessionGate</code></td></tr>
-  <tr><td>Звук (issue #10)</td><td>Web Audio API + <code>AudioWorklet</code></td><td>Детерминированные часы сессии</td></tr>
+  <tr><th>Подсистема</th><th>Требование</th><th>Фоллбэк / поведение</th></tr>
+  <tr><td>Графика</td><td>WebGL 2.0 (Chrome, Safari, Firefox, Edge)</td><td>Автоматический <code>createCssFallbackBackend</code> при <code>gl === null</code>; восстановление после <code>WEBGL_lose_context</code>.</td></tr>
+  <tr><td>Звук</td><td>Web Audio API + <code>AudioWorklet</code></td><td>Детерминированный процессор + <code>SafetyLimiter</code> (<code>-1 dBFS</code>) и восстановление после прерываний iOS/Android.</td></tr>
+  <tr><td>Атомарная синхронизация</td><td><code>SharedArrayBuffer</code> + <code>Atomics</code> (64/32-бит)</td><td>Автоматический 32-битный или однопоточный <code>SessionGate</code>, если нет заголовков COOP/COEP.</td></tr>
 </table>

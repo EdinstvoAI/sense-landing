@@ -1,17 +1,18 @@
-<!-- lead: Ближайшие вехи по звуку, WebGPU и Sense Studio, а также правила участия и политика для AI-агентов. -->
-<p>Релиз Edinstvo Sense <code>v{{version}}</code> закрыл архитектуру, семантическую модель, рантайм, формат сцен, публичный SDK и WebGL2-фундамент. Следующие этапы — звуковой синтез, визуальные профили, WebGPU и студия сцен.</p>
+<!-- lead: Дорожная карта Edinstvo Sense: завершённые релизы v0.1.0–v0.3.0 и 3 оставшиеся открытые задачи (#11, #12, #13). -->
+<p>Edinstvo Sense развивается поэтапно со строгой проверкой архитектуры, живыми браузерными прогонами и подписанными релизами в npm через OIDC. Задачи <strong>#1–#10</strong> закрыты и выпущены в версиях <code>v0.1.0</code>, <code>v0.2.0</code> и <code>v0.3.0</code>.</p>
 
-<h2>Открытые задачи</h2>
+<h2>Завершённые вехи</h2>
 <table>
-  <tr><th>Issue</th><th>Направление</th><th>Содержание</th></tr>
-  <tr><td><a href="https://github.com/EdinstvoAI/sense/issues/10" target="_blank" rel="noopener">#10</a></td><td>Аудио-фундамент</td><td>Граф Web Audio API, синтез в <code>AudioWorklet</code> и безщелчковое сглаживание громкости.</td></tr>
-  <tr><td><a href="https://github.com/EdinstvoAI/sense/issues/11" target="_blank" rel="noopener">#11</a></td><td>Визуальные профили</td><td>Полный набор из 7 генеративных визуальных профилей поверх <code>packages/graphics</code>.</td></tr>
-  <tr><td><a href="https://github.com/EdinstvoAI/sense/issues/12" target="_blank" rel="noopener">#12</a></td><td>Sense Studio</td><td>Интерактивная браузерная студия для создания и экспорта файлов <code>SceneV1</code>.</td></tr>
-  <tr><td><a href="https://github.com/EdinstvoAI/sense/issues/13" target="_blank" rel="noopener">#13</a></td><td>WebGPU-бэкенд</td><td>Современный compute/render пайплайн на WebGPU с паритетом к WebGL2.</td></tr>
+  <tr><th>Релиз</th><th>Состав</th><th>Статус</th></tr>
+  <tr><td><code>v0.1.0</code></td><td>Архитектура и контракты (#1–#4), 10-состояний FSM и атомарная синхронизация (#5–#6), публичный SDK (#7), <code>SceneV1</code> (#8), WebGL2-фундамент (#9).</td><td>Опубликован на GitHub и npm</td></tr>
+  <tr><td><code>v0.2.0</code></td><td>Web Audio / <code>AudioWorklet</code> zero-alloc DSP, пентатонический ambient и <code>SafetyLimiter</code> (#10), единый пакет <code>@edinstvo/sense</code> с OIDC Provenance.</td><td>Опубликован на GitHub и npm</td></tr>
+  <tr><td><code>v0.3.0</code></td><td>3-слойный пастельный визуальный конструктор (<code>SceneCompositionV1</code>, <code>motifCount: 1..5</code>, адаптивный <code>setViewport</code>), 5 процедурных инструментов, слайд-бас и модальная прогрессия (ADR-0010).</td><td>Опубликован на GitHub и npm</td></tr>
 </table>
 
-<h2>Правила вклада и политика для AI-агентов</h2>
-<ul>
-  <li><strong>Контрибьюторам-людям:</strong> сначала обсудите задачу в Issue, открывайте рабочие PR в ветку <code>dev</code> и проверяйте прохождение всех тестов и архитектурных проверок.</li>
-  <li><strong>Сторонним AI-агентам:</strong> самостоятельное открытие PR и правка документации или CI-workflows запрещены (контролируется <code>pr-guard.yml</code> и <code>AGENTS.md</code>). Допустимо только участие в обсуждении существующих Issues.</li>
-</ul>
+<h2>Открытые задачи (осталось 3)</h2>
+<table>
+  <tr><th>Issue</th><th>Область</th><th>Цель</th></tr>
+  <tr><td><a href="https://github.com/EdinstvoAI/sense/issues/11" target="_blank" rel="noopener">#11</a></td><td>Производительность и тесты (P0)</td><td>30-минутные стресс-прогоны, замеры задержек/памяти/GC на аудио- и GPU-потоках, воспроизводимое окружение проверок.</td></tr>
+  <tr><td><a href="https://github.com/EdinstvoAI/sense/issues/12" target="_blank" rel="noopener">#12</a></td><td>Sense Studio Playground (P1)</td><td>Веб-приложение <code>apps/studio</code> (Lit + Vite) для живого управления всеми 11 параметрами, слоями конструктора, инструментами и экспортом/импортом сцен.</td></tr>
+  <tr><td><a href="https://github.com/EdinstvoAI/sense/issues/13" target="_blank" rel="noopener">#13</a></td><td>Аудит безопасности (P0)</td><td>Комплексный security-аудит границ SDK, сцен, доверенных шейдеров, изоляции <code>AudioWorklet</code> и соответствия NIST PQC (ADR-0003).</td></tr>
+</table>

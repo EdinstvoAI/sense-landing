@@ -1,25 +1,44 @@
-<p><code>packages/audio</code> implements real-time, zero-allocation procedural audio synthesis synchronized to the graphics timeline via Web Audio API and <code>AudioWorklet</code>.</p>
+<p><code>packages/audio</code> implements real-time, zero-allocation procedural music synthesis synchronized to the graphics timeline via Web Audio API and <code>AudioWorklet</code>. In <strong>v0.3.0</strong> it delivers a full 4-layer harmonic arrangement with 5 selectable procedural instruments.</p>
 
-<h2 data-since="0.2.0">Musical pentatonic synthesis</h2>
-<p><code>sense.audio.foundation.v1</code> combines three synchronized layers quantized to a consonant D-major pentatonic scale (<code>D3..A5</code>) — zero siren glissandos and zero 1-second looping:</p>
+<h2 data-since="0.3.0">4-Layer Musical Arrangement &amp; Slide-Bass</h2>
+<p>Both the deterministic TypeScript processor and the live browser <code>AudioWorklet</code> synthesize four consonant layers locked to an evolving 4-chord modal progression (<code>Dmaj9 → Bm7 → Gmaj7 → A6/9</code>, cycling every 3.2–4.8 seconds based on <code>motion</code>):</p>
 <ul>
-  <li><strong>Warm cloud pad:</strong> 3 softly breathing sine voices anchored to the tonic, fifth and third.</li>
-  <li><strong>4 polyphonic felt/chime voices:</strong> organic non-repeating note scheduling driven by <code>motion</code>, <code>rhythm</code>, <code>density</code> and <code>variation</code>, with soft 35–70 ms attacks and decaying overtones.</li>
-  <li><strong>Atmosphere &amp; stereo space:</strong> filtered brown/pink air noise and preallocated <code>SpatialDelay</code> (hard feedback cap <code>&lt;= 0.72</code>).</li>
+  <li><strong>Warm Portamento Slide-Bass:</strong> smoothly glides (<code>320 ms</code> exponential portamento) between chord roots (<code>D2 → B2 → G2 → A2</code>) with a subtle 2nd harmonic so it remains clear on laptop and mobile speakers.</li>
+  <li><strong>Evolving Stereo Chord Pad:</strong> 3 softly breathing sine voices with smooth voice-leading (<code>650 ms</code> glide) following each chord change.</li>
+  <li><strong>Phrased Melody (4 Polyphonic Voices):</strong> plays 2–4 note musical phrases followed by organic breathing rests, gravitating toward the active chord tones within the D-major pentatonic scale (<code>D3..A5</code>).</li>
+  <li><strong>Organic Pulse &amp; Air Space:</strong> gentle rhythm-driven brush pulse, filtered brown/pink atmosphere noise and preallocated stereo <code>SpatialDelay</code> (hard feedback ceiling <code>&lt;= 0.72</code>).</li>
 </ul>
+
+<h2 data-since="0.3.0">5 Selectable Procedural Instruments</h2>
+<table>
+  <tr><th>Instrument ID</th><th>Timbre &amp; envelope character</th><th>Register &amp; overtone</th></tr>
+  <tr><td><code>felt-piano</code></td><td>Soft felt hammer (35–70 ms attack), warm 2.2–3.6 s decay, balanced cloud pad.</td><td><code>A3..F#5</code> · decaying 2× harmonic</td></tr>
+  <tr><td><code>singing-bowl</code></td><td>Slow resonant bloom (160–340 ms attack), 4.2–6.4 s sustain with 1.6 Hz shimmer beat.</td><td><code>D3..B4</code> · inharmonic <code>2.756×</code> bowl mode</td></tr>
+  <tr><td><code>kalimba-water</code></td><td>Crisp rounded water/thumb-piano pluck (8–18 ms attack), lively melodic droplets.</td><td><code>E4..A5</code> · bright fast-decaying 2× harmonic</td></tr>
+  <tr><td><code>warm-strings</code></td><td>Slow velvet bow swell (420–780 ms attack), lush pad, subtle 0.45 Hz chorus shimmer.</td><td><code>D3..D5</code> · detuned fifth <code>1.501×</code></td></tr>
+  <tr><td><code>rain-wind</code></td><td>Rich multi-layered modulated rain &amp; wind atmosphere with sparse distant pentatonic drops.</td><td><code>F#4..A5</code> · 4.8× filtered pink/brown air layer</td></tr>
+</table>
 
 <pre><code class="language-ts">import {
   createAudioBackend,
+  AUDIO_INSTRUMENT_IDS,
   FOUNDATION_AUDIO_PROGRAM_ID,
 } from "@edinstvo/sense/audio";
 
-const audio = createAudioBackend({ context: audioContext });</code></pre>
+const audio = createAudioBackend({
+  context: new AudioContext(),
+  instrument: "felt-piano",
+});
 
-<h2 data-since="0.2.0">Fail-safe SafetyLimiter &amp; adaptive DSP</h2>
+// Switch instrument smoothly at runtime (syncs to AudioWorklet port)
+audio.setInstrument("singing-bowl");
+console.log(audio.telemetry().instrument); // "singing-bowl"</code></pre>
+
+<h2 data-since="0.2.0">Fail-safe SafetyLimiter, NaN protection &amp; adaptive DSP</h2>
 <table>
-  <tr><th>Protection</th><th>Behavior</th></tr>
-  <tr><td><code>createSafetyLimiter</code></td><td>20 Hz DC blocker, <code>-1 dBFS</code> (<code>0.891</code>) peak limiter, slew-rate guard (<code>0.12/sample</code>) and instant fail-safe mute on <code>NaN</code>/<code>Infinity</code>.</td></tr>
-  <tr><td>NaN-poisoning guard</td><td>Every DSP primitive (oscillator, SVF filter, smoother, stereo delay) sanitizes non-finite inputs without poisoning internal state.</td></tr>
-  <tr><td>Adaptive quality</td><td><code>createAudioQualityController</code> scales voices and spatial reverb across <code>high</code> / <code>medium</code> / <code>low</code> with hysteresis at 60% of the 128-sample quantum budget.</td></tr>
-  <tr><td>Interruptions</td><td><code>handleInterruption()</code> / <code>handleResume()</code> smoothly mute and recover across iOS/Android calls and device changes.</td></tr>
+  <tr><th>Protection</th><th>Behavior &amp; hard limits (<code>AUDIO_LIMITS</code>)</th></tr>
+  <tr><td><code>createSafetyLimiter</code></td><td>20 Hz DC blocker, <code>-1 dBFS</code> (<code>0.891</code>) ceiling, slew-rate guard (<code>0.12/sample</code>), master gain cap <code>0.85</code> and instant fail-safe mute on <code>NaN</code>/<code>Infinity</code> or magnitude <code>&gt; 16.0</code>.</td></tr>
+  <tr><td>NaN-poisoning guard</td><td>Every DSP primitive (oscillator, TPT SVF filter, parameter smoother, stereo delay) sanitizes non-finite inputs without corrupting internal state.</td></tr>
+  <tr><td>Adaptive quality</td><td><code>createAudioQualityController</code> scales active polyphony, noise layers and spatial delay across <code>high</code> / <code>medium</code> / <code>low</code> with hysteresis at 60% of the 128-sample quantum budget.</td></tr>
+  <tr><td>OS interruptions</td><td><code>handleInterruption()</code> / <code>handleResume()</code> cleanly mute and recover across iOS/Android phone calls, tab suspensions and Bluetooth latency jumps.</td></tr>
 </table>

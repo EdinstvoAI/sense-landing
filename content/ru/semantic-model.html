@@ -1,28 +1,26 @@
-<!-- lead: packages/parameters и packages/profiles: 11 семантических параметров, кривые variation и матрица из 77 комбинаций. -->
-<p>Пакеты <code>packages/parameters</code> и <code>packages/profiles</code> задают нормализованное <strong>семантическое пространство из 11 параметров</strong>, детерминированные кривые <code>variation</code> и <strong>матрицу из 77 комбинаций</strong>, общую для графики и звука.</p>
+<!-- lead: 11 нормализованных семантических параметров [0..1], их сквозное влияние на WebGL2 и Web Audio, 7 генеративных профилей и матрица из 77 сочетаний. -->
+<p>Любая аудиовизуальная сцена в Edinstvo Sense управляется <strong>11 нормализованными семантическими параметрами</strong> (строго в диапазоне <code>[0..1]</code>) в связке с одним из <strong>7 генеративных профилей</strong>. Изменение любого параметра автоматически и синхронно модулирует и WebGL2-графику, и Web Audio-синтез без ручной привязки.</p>
 
 <h2 data-since="0.1.0">11 семантических параметров</h2>
 <table>
-  <tr><th>Параметр</th><th>Диапазон</th><th>Назначение</th></tr>
-  <tr><td><code>energy</code></td><td><code>0..1</code></td><td>Общая интенсивность, насыщенность свечения и динамика.</td></tr>
-  <tr><td><code>valence</code></td><td><code>0..1</code></td><td>Эмоциональная яркость — от прохладного покоя к светлому теплу.</td></tr>
-  <tr><td><code>tension</code></td><td><code>0..1</code></td><td>Гармоническое напряжение, хроматическая дисперсия и микроконтраст краёв.</td></tr>
-  <tr><td><code>warmth</code></td><td><code>0..1</code></td><td>Сдвиг палитры от кобальта через бирюзовый туман к кораллово-розовому.</td></tr>
-  <tr><td><code>depth</code></td><td><code>0..1</code></td><td>Оптический параллакс-зум, глубина слоёв и пространственная реверберация.</td></tr>
-  <tr><td><code>density</code></td><td><code>0..1</code></td><td>Частота складок шёлка, плотность слоёв и насыщенность голосов.</td></tr>
-  <tr><td><code>organic</code></td><td><code>0..1</code></td><td>Кривизна domain warping и деликатная бумажная зернистость.</td></tr>
-  <tr><td><code>motion</code></td><td><code>0..1</code></td><td>Скорость плавного дрейфа слоёв и модуляции.</td></tr>
-  <tr><td><code>complexity</code></td><td><code>0..1</code></td><td>Бюджет детализации (ограничивается контроллером <code>createQualityController</code>).</td></tr>
-  <tr><td><code>rhythm</code></td><td><code>0..1</code></td><td>Ритм дыхания сцены и периодическая пульсация.</td></tr>
-  <tr><td><code>variation</code></td><td><code>0..1</code></td><td>Детерминированная вариативность от seed через <code>sampleVariation</code> / <code>writeEffectiveParameters</code>.</td></tr>
+  <tr><th>Параметр</th><th>Влияние на графику (WebGL2)</th><th>Влияние на музыку (Web Audio)</th></tr>
+  <tr><td><code>energy</code></td><td>Насыщенность пигмента, размер бутонов, яркость бликов и оптического свечения.</td><td>Плотность слайд-баса, громкость пэда, выразительность мелодии и открытость фильтра.</td></tr>
+  <tr><td><code>valence</code></td><td>Оттенок подложки (холодный фарфор ↔ тёплый румянец) и светлые акценты.</td><td>Высота регистра пентатоники (глубокий созерцательный ↔ высокий светлый) и верхний голос пэда.</td></tr>
+  <tr><td><code>tension</code></td><td>Сила хроматической дисперсии по краям и деликатный оптический шиммер.</td><td>Добавляет воздушные 9-е ступени (<code>E4</code>/<code>E5</code>) в мелодические фразы.</td></tr>
+  <tr><td><code>warmth</code></td><td>Температура палитры: кобальт → нефритовый туман → пудровый пион/коралл.</td><td>Смягчает атаку нот, усиливает 2-ю гармонику баса, утепляет срез фильтра и демпфирование дилея.</td></tr>
+  <tr><td><code>depth</code></td><td>Оптический параллакс, мягкость расфокуса и глубина воздушной перспективы.</td><td>Глубина слайд-баса, доля пространственного реверба и длина шлейфа (строго <code>&lt;= 0.66</code>).</td></tr>
+  <tr><td><code>density</code></td><td>Частота складок шёлка, плотность потоков дыма и насыщенность световых вуалей.</td><td>Плотность нотных фраз и насыщенность атмосферного слоя.</td></tr>
+  <tr><td><code>organic</code></td><td>Текучесть domain-warping, асимметрия лепестков и деликатная зернистость бумаги.</td><td>Богатство розового/коричневого воздуха и мягкость тембра.</td></tr>
+  <tr><td><code>motion</code></td><td>Скорость течения шёлка, вращения оптического тумана, погружения вуалей и дыма.</td><td>Темп смены аккордов (3.2–4.8 с на аккорд) и динамика мелодических фраз.</td></tr>
+  <tr><td><code>complexity</code></td><td>Управляет детализацией октав шума в рамках текущего уровня качества.</td><td>Балансирует полифонию в пределах бюджета 128-сэмплового DSP-кванта.</td></tr>
+  <tr><td><code>rhythm</code></td><td>Каденс дыхания бутонов и мягких оптических волн.</td><td>Задаёт каденс деликатного органического пульса и ритмику фраз.</td></tr>
+  <tr><td><code>variation</code></td><td>Управляемый ограниченный дрейф без хаоса (<code>0</code> — полная стабильность).</td><td>Ширина мелодического шага и разнообразие фраз при длительной игре.</td></tr>
 </table>
 
-<h2 data-since="0.1.0">Валидация и реестр профилей</h2>
-<pre><code class="language-ts">import { validateSemanticParameters } from "./packages/parameters/src/index.js";
-import { createProfileRegistry, evaluateProfileMatrix } from "./packages/profiles/src/index.js";
+<h2 data-since="0.1.0">7 генеративных профилей и матрица 77 сочетаний</h2>
+<p><code>packages/profiles</code> задаёт 7 профилей — <code>fluid</code>, <code>geometric</code>, <code>organic</code>, <code>atmospheric</code>, <code>abstract</code>, <code>particle</code> и <code>resonance</code> — со сквозной матрицей всех 11 параметров (<strong>77 проверенных сочетаний, 154 направленных инварианта</strong>) и защитой от конфликтов, чтобы крайние комбинации никогда не приводили к клиппингу, мерцанию или визуальной грязи.</p>
+<pre><code class="language-ts">import { validateSemanticParameters, PARAMETER_NAMES } from "@edinstvo/sense/parameters";
+import { PROFILE_IDS } from "@edinstvo/sense/scenes";
 
-const validated = validateSemanticParameters({
-  energy: 0.58, valence: 0.62, tension: 0.22, warmth: 0.72,
-  depth: 0.65, density: 0.50, organic: 0.75, motion: 0.44,
-  complexity: 0.55, rhythm: 0.35, variation: 0.40,
-});</code></pre>
+console.log(PARAMETER_NAMES.length); // 11
+console.log(PROFILE_IDS.length);     // 7</code></pre>

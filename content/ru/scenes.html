@@ -1,24 +1,62 @@
-<!-- lead: packages/scenes: схема SceneV1, миграции, JSON-сериализация и детерминированный вычислитель. -->
-<p><code>packages/scenes</code> реализует версионируемую схему <code>SceneV1</code>, детерминированный вычислитель таймлайна, миграции <code>v0 → v1</code> и строгую UTF-8 JSON-сериализацию.</p>
+<!-- lead: Версионируемый контракт SceneV1, SceneCompositionV1 (v0.3.0), SCENE_LIMITS, канонический экспорт/импорт, миграции и оценка воспроизводимости. -->
+<p><code>packages/scenes</code> определяет версионируемый декларативный контракт <code>SceneV1</code>, отделяя художественную конфигурацию и воспроизводимый <code>seed</code> от настроек устройства и ПДн. В <strong>v0.3.0</strong> сцена также сохраняет выбранные слои конструктора и инструмент через <code>SceneCompositionV1</code>.</p>
 
-<h2 data-since="0.1.0">SceneV1 и детерминированное вычисление</h2>
+<h2 data-since="0.3.0">Схема SceneV1 и SceneCompositionV1</h2>
 <pre><code class="language-ts">import {
+  validateScene,
   exportScene,
   importScene,
   evaluateSceneAt,
   computeSceneStructuralSignature,
-} from "./packages/scenes/src/index.js";
+  compareSceneSignatures,
+} from "@edinstvo/sense/scenes";
 
-const raw = exportScene(sceneV1);
-const restored = importScene(raw);
-if (restored.ok) {
-  const snapshot = evaluateSceneAt(restored.value, 12.5);
-  const sig = computeSceneStructuralSignature(restored.value);
-}</code></pre>
+const scene = {
+  version: 1,
+  seed: 4242,
+  context: {
+    version: 1,
+    profile: "fluid",
+    parameters: {
+      energy: 0.62, valence: 0.72, tension: 0.18, warmth: 0.82,
+      depth: 0.58, density: 0.55, organic: 0.76, motion: 0.45,
+      complexity: 0.60, rhythm: 0.40, variation: 0.45,
+    },
+  },
+  composition: {
+    background: "deep-bloom",
+    motif: "botanical-bloom",
+    optics: "paper-grain",
+    instrument: "felt-piano",
+    motifCount: 3, // целое 1..5
+  },
+  timeline: [
+    {
+      atSeconds: 15,
+      transitionSeconds: 10,
+      easing: "smoothstep",
+      parameters: { energy: 0.78, warmth: 0.60 },
+    },
+  ],
+};
 
-<h2 data-since="0.1.0">Миграции и воспроизводимость</h2>
+const raw = exportScene(scene);          // канонический UTF-8 JSON
+const restored = importScene(raw.value); // миграция, валидация и глубокая заморозка</code></pre>
+
+<h2 data-since="0.3.0">Жёсткие лимиты валидации (<code>SCENE_LIMITS</code>)</h2>
+<table>
+  <tr><th>Лимит</th><th>Значение</th><th>Назначение</th></tr>
+  <tr><td><code>maxSerializedBytes</code></td><td><code>16_384</code> (16 КБ UTF-8)</td><td>Проверяется до <code>JSON.parse</code> для защиты от DoS-нагрузки.</td></tr>
+  <tr><td><code>maxKeyframes</code></td><td><code>64</code></td><td>Максимум строго возрастающих, неперекрывающихся ключевых кадров в <code>timeline</code>.</td></tr>
+  <tr><td><code>maxDurationSeconds</code></td><td><code>1_800</code> (30 мин)</td><td>Максимальный горизонт декларативной временной шкалы.</td></tr>
+  <tr><td><code>maxTransitionSeconds</code></td><td><code>300</code> (5 мин)</td><td>Максимальная длительность одного перехода параметров.</td></tr>
+  <tr><td><code>maxSeed</code></td><td><code>0xFFFFFFFF</code></td><td>Беззнаковое 32-битное целое для <code>createSeededRng</code> (mulberry32).</td></tr>
+  <tr><td><code>minMotifCount</code> / <code>maxMotifCount</code></td><td><code>1</code> .. <code>5</code></td><td>Ограниченное число экземпляров мотива (например, букет из 1–5 цветков).</td></tr>
+</table>
+
+<h2 data-since="0.1.0">Детерминированный расчёт, миграции и сигнатуры</h2>
 <ul>
-  <li><strong><code>migrateScene</code>:</strong> обновляет устаревшие сцены внутри <code>importScene</code> со строгой валидацией схемы и <code>SCENE_LIMITS</code>.</li>
-  <li><strong><code>applySceneEasing</code> и <code>SCENE_EASINGS</code>:</strong> плавная детерминированная интерполяция ключевых кадров на 30-минутном таймлайне.</li>
-  <li><strong><code>compareSceneSignatures</code>:</strong> проверяет структурную воспроизводимость между запусками при одинаковых <code>seed</code>, профиле и метке времени.</li>
+  <li><strong><code>evaluateSceneAt(scene, sessionSeconds)</code>:</strong> чистая функция без состояния, вычисляющая все 11 параметров в любой момент времени по кривым <code>linear</code>, <code>smoothstep</code> или <code>ease-in-out</code>.</li>
+  <li><strong><code>migrateScene</code>:</strong> обновляет устаревшие сцены <code>v0</code> до <code>SceneV1</code> при вызове <code>importScene</code>, отклоняя ключи prototype pollution (<code>__proto__</code>, <code>constructor</code>, <code>prototype</code>) и геттеры.</li>
+  <li><strong><code>computeSceneStructuralSignature</code> и <code>compareSceneSignatures</code>:</strong> проверяют структурную воспроизводимость по <code>seed</code>, профилю, <code>composition</code> (включая <code>motifCount</code>), выборке PRNG и срезам шкалы.</li>
 </ul>
