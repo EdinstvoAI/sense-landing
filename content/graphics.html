@@ -23,7 +23,7 @@
 
 <h2 data-since="0.1.0">Trusted shader architecture</h2>
 <p><code>createShaderManager</code> compiles programs strictly from <code>TRUSTED_SHADER_CATALOG</code>. Arbitrary GLSL strings from external callers are rejected before touching the GPU, and intermediate shader objects are deleted immediately after program linking.</p>
-<pre><code class="language-ts">import { createGraphicsBackend, FOUNDATION_SHADER_ID } from "@edinstvo/sense-graphics";
+<pre><code class="language-ts">import { createGraphicsBackend, FOUNDATION_SHADER_ID } from "@edinstvo/sense/graphics";
 
 const backend = createGraphicsBackend({
   canvas,

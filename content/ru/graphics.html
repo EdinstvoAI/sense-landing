@@ -24,7 +24,7 @@
 
 <h2 data-since="0.1.0">Архитектура доверенных шейдеров</h2>
 <p><code>createShaderManager</code> компилирует программы исключительно из реестра <code>TRUSTED_SHADER_CATALOG</code>. Произвольные GLSL-строки от внешних вызывающих сторон отклоняются до обращения к GPU, а промежуточные шейдеры удаляются сразу после линковки.</p>
-<pre><code class="language-ts">import { createGraphicsBackend, FOUNDATION_SHADER_ID } from "@edinstvo/sense-graphics";
+<pre><code class="language-ts">import { createGraphicsBackend, FOUNDATION_SHADER_ID } from "@edinstvo/sense/graphics";
 
 const backend = createGraphicsBackend({
   canvas,
