@@ -103,17 +103,16 @@ header {
   height: 26px;
   padding: 0 12px;
   border-radius: 999px;
-  overflow: visible;
+  overflow: hidden;
   border: none;
   background: radial-gradient(120% 140% at 24% 30%, #ff7a84 0%, #5b7cf6 60%, #1e3a8a 100%);
-  box-shadow: 0 4px 14px rgba(59, 108, 240, .18);
+  box-shadow: none;
   font: 600 10.5px/1 var(--font-mono);
   color: #ffffff;
   letter-spacing: -.01em;
 }
-.version > span:not(.metal-halo) { position: relative; z-index: 2; white-space: nowrap; text-shadow: 0 1px 4px rgba(15, 23, 62, .35); }
-.version .metal-ring-canvas { position: absolute; inset: -3px; width: calc(100% + 6px); height: calc(100% + 6px); border-radius: 999px; pointer-events: none; z-index: 1; display: block; }
-.version .metal-halo { position: absolute; inset: -8px; border-radius: 999px; pointer-events: none; z-index: 0; display: block; background: radial-gradient(circle 28px at var(--hx, 60%) var(--hy, 50%), rgba(255, 84, 84, .28), rgba(59, 108, 240, .18) 55%, transparent 78%); filter: blur(8px); opacity: .65; }
+.version > span { position: relative; z-index: 2; white-space: nowrap; text-shadow: 0 1px 4px rgba(15, 23, 62, .35); }
+.version .metal-ring-canvas { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 999px; pointer-events: none; z-index: 1; display: block; }
 
 .search-open {
   display: flex;

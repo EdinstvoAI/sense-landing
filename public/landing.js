@@ -1,4 +1,4 @@
-import { attachSenseSilk } from "./silk.js";
+import { attachSenseSilk, attachWebGLLogoShader } from "./silk.js";
 import { launchDocsWave, prefetchDocs, toggleThemeWithWave, switchLanguageSmoothly } from "./wave.js";
 
 // =========================================================================
@@ -82,10 +82,12 @@ if (iconEl) {
 }
 
 // =========================================================================
-// 2. WEBGL2 SENSE SILK SHADER ON COMMAND PILL
+// 2. WEBGL2 SENSE SILK SHADERS ON COMMAND PILL & WEBGL LOGO
 // =========================================================================
 const cmdBtn = document.querySelector(".rs-cmd");
 if (cmdBtn) attachSenseSilk(cmdBtn);
+const webglLogo = document.querySelector(".rs-webgl");
+if (webglLogo) attachWebGLLogoShader(webglLogo);
 
 // =========================================================================
 // 3. COPY COMMAND BUTTON + WEBGL2 SILK WAVE TO DOCS + THEME & LANG SWITCH

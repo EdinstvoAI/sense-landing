@@ -407,8 +407,9 @@ export async function switchLanguageSmoothly(href, mode = "docs", button = null)
           curLang.href = nxtLang.getAttribute("href");
           curLang.textContent = nxtLang.textContent;
         }
-        import("./silk.js").then(({ attachSenseSilk }) => {
+        import("./silk.js").then(({ attachSenseSilk, attachWebGLLogoShader }) => {
           attachSenseSilk(document.querySelector(".rs-cmd"));
+          attachWebGLLogoShader(document.querySelector(".rs-webgl"));
         }).catch(() => {});
       } else {
         document.body.dataset.home = doc.body.dataset.home;

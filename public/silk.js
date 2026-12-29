@@ -1,4 +1,4 @@
-// Edinstvo Sense WebGL2 Organic Entity Shader — soft breathing watercolor/silk entity (non-metallic)
+// Edinstvo Sense WebGL2 Silk Shader — crisp capsule for command/version pills + masked WebGL2 shader for WebGL logo
 const VERT = `#version 300 es
 in vec2 aPos;
 out vec2 vUv;
@@ -7,7 +7,7 @@ void main() {
   gl_Position = vec4(aPos, 0.0, 1.0);
 }`;
 
-const FRAG = `#version 300 es
+const PILL_FRAG = `#version 300 es
 precision highp float;
 in vec2 vUv;
 out vec4 outColor;
@@ -53,27 +53,15 @@ float fbm(vec2 p) {
 
 void main() {
   vec2 uv = vec2(vUv.x, 1.0 - vUv.y);
-  vec2 pad = vec2(8.0);
-  vec2 fullSize = uSize + pad;
-  vec2 px = (uv - 0.5) * fullSize;
+  vec2 px = (uv - 0.5) * uSize;
   float r = uSize.y * 0.5;
 
-  // Organic breathing contour displacement (subtle living silhouette)
-  float t = uTime * 0.62;
-  float angle = atan(px.y, px.x);
-  float organicEdge = (1.1 + 0.7 * uHover) * (
-    0.6 * sin(angle * 3.0 + t * 1.4) +
-    0.4 * sin(angle * 5.0 - t * 1.1)
-  );
-  float d = sdCapsule(px, uSize * 0.5, r) + organicEdge;
-
-  // Soft watercolor edge + subtle ethereal aura
-  float bodyMask = 1.0 - smoothstep(-1.4, 1.2, d);
-  float aura = exp(-max(d, 0.0) * 0.52) * (0.28 + 0.14 * uHover);
-  float alpha = clamp(max(bodyMask, aura), 0.0, 1.0);
+  // Perfectly crisp capsule edge with smooth 1px antialiasing (no bumpy contour, no halo)
+  float d = sdCapsule(px, uSize * 0.5, r);
+  float alpha = 1.0 - smoothstep(-0.65, 0.65, d);
   if (alpha <= 0.002) discard;
 
-  // Multi-layer domain-warped silk flow inside the living entity
+  float t = uTime * 0.62;
   vec2 aspect = vec2(uSize.x / max(1.0, uSize.y), 1.0);
   vec2 p = (uv - 0.5) * aspect * 1.35;
   vec2 q = vec2(
@@ -83,7 +71,7 @@ void main() {
   vec2 warped = p + (q - 0.5) * 1.35;
   float veil = fbm(warped * 1.45 + vec2(t * 0.10, -t * 0.08));
 
-  // Sense organic palette: deep cobalt -> watercolor teal -> coral rose #FF5454
+  // Sense silk palette: coral #FF5454 -> teal mist -> deep cobalt
   vec3 cobalt = vec3(0.16, 0.34, 0.86);
   vec3 teal = vec3(0.24, 0.64, 0.72);
   vec3 coral = vec3(0.98, 0.34, 0.42);
@@ -94,31 +82,92 @@ void main() {
   pigment = mix(pigment, teal, smoothstep(0.55, 0.95, q.y) * 0.45);
   vec3 col = mix(pigment * 0.86, mix(pigment, mist, 0.42), smoothstep(0.22, 0.86, veil));
 
-  // Soft living luminescence toward pointer (no metallic specular)
   vec2 delta = (uv - uPointer) * aspect;
   float glow = exp(-dot(delta, delta) * (1.4 - 0.35 * uHover));
-  col = mix(col, mix(coral, mist, 0.55), glow * (0.24 + 0.20 * uHover));
+  col = mix(col, mix(coral, mist, 0.55), glow * (0.22 + 0.18 * uHover));
 
-  // Delicate stippled grain
-  float grain = (hash21(gl_FragCoord.xy + fract(uTime) * 7.0) - 0.5) * 0.025;
+  float grain = (hash21(gl_FragCoord.xy + fract(uTime) * 7.0) - 0.5) * 0.022;
   col = clamp(col + grain, 0.0, 1.0);
 
   outColor = vec4(col * alpha, alpha);
 }`;
 
-export function attachSenseSilk(target, options = {}) {
+const LOGO_FRAG = `#version 300 es
+precision highp float;
+in vec2 vUv;
+out vec4 outColor;
+
+uniform vec2 uSize;
+uniform float uTime;
+uniform vec2 uPointer;
+uniform float uHover;
+
+float hash21(vec2 p) {
+  p = fract(p * vec2(127.1, 311.7));
+  p += dot(p, p + 34.45);
+  return fract(p.x * p.y);
+}
+
+float vnoise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(
+    mix(hash21(i), hash21(i + vec2(1.0, 0.0)), u.x),
+    mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), u.x),
+    u.y
+  );
+}
+
+float fbm(vec2 p) {
+  float v = 0.0;
+  float a = 0.52;
+  mat2 rot = mat2(0.80, -0.60, 0.60, 0.80);
+  for (int i = 0; i < 4; i++) {
+    v += a * vnoise(p);
+    p = rot * p * 2.02 + vec2(1.7, 9.2);
+    a *= 0.5;
+  }
+  return v;
+}
+
+void main() {
+  vec2 uv = vec2(vUv.x, 1.0 - vUv.y);
+  float t = uTime * 0.7;
+  vec2 aspect = vec2(uSize.x / max(1.0, uSize.y), 1.0);
+  vec2 p = (uv - 0.5) * aspect * 1.5;
+
+  vec2 q = vec2(
+    fbm(p + vec2(t * 0.25, -t * 0.18)),
+    fbm(p + vec2(4.1, 2.3) + vec2(-t * 0.20, t * 0.22))
+  );
+  float silk = fbm(p + (q - 0.5) * 1.3 + vec2(t * 0.12, -t * 0.10));
+
+  // Signature Sense coral red #FF5454 with living rose & subtle cobalt silk shimmer
+  vec3 coral = vec3(1.00, 0.33, 0.33);
+  vec3 crimson = vec3(0.86, 0.16, 0.30);
+  vec3 rose = vec3(1.00, 0.56, 0.62);
+  vec3 cobalt = vec3(0.28, 0.44, 0.92);
+
+  vec3 col = mix(crimson, coral, smoothstep(0.18, 0.78, silk));
+  col = mix(col, rose, smoothstep(0.58, 0.92, q.x) * 0.45);
+  col = mix(col, cobalt, smoothstep(0.68, 0.96, q.y) * (0.28 + 0.18 * uHover));
+
+  vec2 delta = (uv - uPointer) * aspect;
+  float spot = exp(-dot(delta, delta) * 2.2);
+  col = mix(col, vec3(1.0, 0.82, 0.84), spot * (0.18 + 0.24 * uHover));
+
+  outColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+}`;
+
+function mountShaderCanvas(target, fragSrc, className, options = {}) {
   if (!target || target.dataset.senseSilk === "1") return;
   target.dataset.senseSilk = "1";
   const idleStatic = Boolean(options.idleStatic);
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  const halo = document.createElement("span");
-  halo.className = "metal-halo";
-  halo.setAttribute("aria-hidden", "true");
-  target.prepend(halo);
-
   const canvas = document.createElement("canvas");
-  canvas.className = "metal-ring-canvas";
+  canvas.className = className;
   canvas.setAttribute("aria-hidden", "true");
   target.prepend(canvas);
 
@@ -130,6 +179,7 @@ export function attachSenseSilk(target, options = {}) {
   });
   if (!gl) {
     canvas.remove();
+    delete target.dataset.senseSilk;
     return;
   }
 
@@ -140,9 +190,10 @@ export function attachSenseSilk(target, options = {}) {
     return gl.getShaderParameter(sh, gl.COMPILE_STATUS) ? sh : null;
   };
   const vs = compile(gl.VERTEX_SHADER, VERT);
-  const fs = compile(gl.FRAGMENT_SHADER, FRAG);
+  const fs = compile(gl.FRAGMENT_SHADER, fragSrc);
   if (!vs || !fs) {
     canvas.remove();
+    delete target.dataset.senseSilk;
     return;
   }
   const prog = gl.createProgram();
@@ -151,6 +202,7 @@ export function attachSenseSilk(target, options = {}) {
   gl.linkProgram(prog);
   if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
     canvas.remove();
+    delete target.dataset.senseSilk;
     return;
   }
 
@@ -173,8 +225,8 @@ export function attachSenseSilk(target, options = {}) {
     const dpr = Math.min(2, devicePixelRatio || 1);
     w = Math.max(1, rect.width);
     h = Math.max(1, rect.height);
-    const cw = Math.round((w + 8) * dpr);
-    const ch = Math.round((h + 8) * dpr);
+    const cw = Math.round(w * dpr);
+    const ch = Math.round(h * dpr);
     if (canvas.width !== cw || canvas.height !== ch) {
       canvas.width = cw;
       canvas.height = ch;
@@ -204,8 +256,6 @@ export function attachSenseSilk(target, options = {}) {
     px += (tx - px) * 0.12;
     py += (ty - py) * 0.12;
     hover += (targetHover - hover) * 0.1;
-    halo.style.setProperty("--hx", `${(px * 100).toFixed(1)}%`);
-    halo.style.setProperty("--hy", `${(py * 100).toFixed(1)}%`);
     renderAt((now - start) * 0.001);
 
     const settled = Math.abs(hover - targetHover) < 0.005 && Math.abs(px - tx) < 0.003 && Math.abs(py - ty) < 0.003;
@@ -238,4 +288,13 @@ export function attachSenseSilk(target, options = {}) {
   } else {
     startLoop();
   }
+  target.dataset.shaderReady = "1";
+}
+
+export function attachSenseSilk(target, options = {}) {
+  mountShaderCanvas(target, PILL_FRAG, "metal-ring-canvas", options);
+}
+
+export function attachWebGLLogoShader(target) {
+  mountShaderCanvas(target, LOGO_FRAG, "webgl-shader-canvas", { idleStatic: false });
 }

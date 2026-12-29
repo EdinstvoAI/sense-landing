@@ -133,14 +133,15 @@ button { font: inherit; letter-spacing: inherit; color: inherit; background: non
   height: 64px;
   border-radius: 17px;
   background: #f9f9f9;
-  box-shadow: none;
+  box-shadow: none !important;
+  filter: none !important;
   transition: transform 520ms var(--ease-spring);
   text-decoration: none;
   overflow: hidden;
 }
 .mascot-icon:hover {
   transform: scale(1.06);
-  box-shadow: none;
+  box-shadow: none !important;
 }
 .mascot-icon:active { transform: scale(0.96); }
 .mascot-icon img, .mascot-canvas {
@@ -214,18 +215,38 @@ button { font: inherit; letter-spacing: inherit; color: inherit; background: non
   letter-spacing: -.07em;
 }
 .rs-webgl {
+  position: relative;
   display: inline-flex;
   align-items: center;
   vertical-align: -0.14em;
   white-space: nowrap;
+  transition: transform 420ms var(--ease-apple);
 }
+.rs-webgl:hover { transform: scale(1.04); }
 .webgl-logo {
   display: inline-block;
   height: 1.05em;
   width: auto;
-  transition: transform 420ms var(--ease-apple);
 }
-.rs-webgl:hover .webgl-logo { transform: scale(1.04); }
+.rs-webgl[data-shader-ready="1"] .webgl-logo {
+  opacity: 0;
+}
+.webgl-shader-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+  -webkit-mask-image: url("webgl.svg?v=2");
+  mask-image: url("webgl.svg?v=2");
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+}
 
 .rs-lead {
   margin: 14px 0 0;
@@ -250,7 +271,7 @@ button { font: inherit; letter-spacing: inherit; color: inherit; background: non
 .rs-cmd {
   position: relative;
   isolation: isolate;
-  overflow: visible;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   gap: 10px;
@@ -258,38 +279,26 @@ button { font: inherit; letter-spacing: inherit; color: inherit; background: non
   padding: 0 18px 0 20px;
   border-radius: 999px;
   background: radial-gradient(120% 140% at 24% 30%, #ff7a84 0%, #5b7cf6 58%, #1e3a8a 100%);
-  box-shadow: 0 8px 28px rgba(59, 108, 240, 0.16);
+  box-shadow: none;
   font: 500 12px/1 var(--font-mono);
   letter-spacing: -.02em;
   color: #ffffff;
-  text-shadow: 0 1px 6px rgba(15, 23, 62, 0.35);
-  transition: transform .32s var(--ease-apple), box-shadow .32s var(--ease-apple);
+  text-shadow: 0 1px 4px rgba(15, 23, 62, 0.30);
+  transition: transform .32s var(--ease-apple);
 }
 .rs-cmd > span { position: relative; z-index: 3; }
 .metal-ring-canvas {
   position: absolute;
-  inset: -4px;
-  width: calc(100% + 8px);
-  height: calc(100% + 8px);
+  inset: 0;
+  width: 100%;
+  height: 100%;
   border-radius: 999px;
   z-index: 1;
   pointer-events: none;
 }
-.metal-halo {
-  position: absolute;
-  inset: -12px;
-  border-radius: 999px;
-  z-index: 0;
-  pointer-events: none;
-  background: radial-gradient(circle 64px at var(--hx, 70%) var(--hy, 50%), rgba(255, 84, 84, 0.26), rgba(59, 108, 240, 0.18) 52%, transparent 78%);
-  filter: blur(14px);
-  opacity: .55;
-  transition: opacity .35s var(--ease-apple);
-}
-.rs-cmd:hover .metal-halo { opacity: .88; }
 .rs-cmd:hover {
   transform: translateY(-1px);
-  box-shadow: 0 12px 32px rgba(59, 108, 240, 0.22);
+  box-shadow: none;
 }
 .rs-cmd:active { transform: scale(.975); }
 .cmd-dollar { color: rgba(255, 255, 255, 0.78); font-weight: 600; }
