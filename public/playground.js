@@ -87,7 +87,22 @@ export function mountSensePlayground(root) {
     sem1: gl.getUniformLocation(prog, "u_sem1"),
     sem2: gl.getUniformLocation(prog, "u_sem2"),
     layers: gl.getUniformLocation(prog, "u_layers"),
+    thSurface: gl.getUniformLocation(prog, "u_themeSurface"),
+    thPrimary: gl.getUniformLocation(prog, "u_themePrimary"),
+    thSecondary: gl.getUniformLocation(prog, "u_themeSecondary"),
+    thHighlight: gl.getUniformLocation(prog, "u_themeHighlight"),
+    thShadow: gl.getUniformLocation(prog, "u_themeShadow"),
   };
+
+  function hexToRgb(hex) {
+    const clean = String(hex || "#000000").replace("#", "");
+    const full = clean.length === 3 ? clean.split("").map((c) => c + c).join("") : clean.padEnd(6, "0");
+    return [
+      parseInt(full.slice(0, 2), 16) / 255,
+      parseInt(full.slice(2, 4), 16) / 255,
+      parseInt(full.slice(4, 6), 16) / 255,
+    ];
+  }
 
   const state = {
     seed: 42,
@@ -98,6 +113,16 @@ export function mountSensePlayground(root) {
     instrument: PRESETS.peony.instrument,
     aspect: "16:9",
     params: { ...PRESETS.peony.params },
+    themeEnabled: false,
+    theme: {
+      surface: "#180F0C",
+      primary: "#E05A2B",
+      secondary: "#F2B650",
+      highlight: "#FFF6E5",
+      shadow: "#090403",
+      grain: 0.45,
+      contrast: 0.72,
+    },
   };
 
   let audioCtx = null;
@@ -222,19 +247,42 @@ export function mountSensePlayground(root) {
     if (btn.dataset.pgInst) { state.instrument = btn.dataset.pgInst; syncControls(); return; }
     if (btn.dataset.pgCount) { state.motifCount = Number(btn.dataset.pgCount); syncControls(); return; }
     if (btn.dataset.pgAspect) { state.aspect = btn.dataset.pgAspect; syncControls(); return; }
+    if (btn.dataset.pgThemeToggle !== undefined) {
+      state.themeEnabled = btn.dataset.pgThemeToggle === "on";
+      for (const b of root.querySelectorAll("[data-pg-theme-toggle]")) {
+        b.setAttribute("aria-pressed", String((b.dataset.pgThemeToggle === "on") === state.themeEnabled));
+      }
+      const row = root.querySelector("[data-pg-theme-colors]");
+      if (row) row.hidden = !state.themeEnabled;
+      return;
+    }
     if (btn === audioBtn) { toggleAudio(); return; }
     if (btn === copyBtn) {
+      const comp = {
+        background: state.background,
+        motif: state.motif,
+        optics: state.optics,
+        instrument: state.instrument,
+        motifCount: state.motifCount,
+      };
+      if (state.themeEnabled) {
+        comp.theme = {
+          version: 1,
+          name: "Custom Playground Theme",
+          surface: hexToRgb(state.theme.surface),
+          primary: hexToRgb(state.theme.primary),
+          secondary: hexToRgb(state.theme.secondary),
+          highlight: hexToRgb(state.theme.highlight),
+          shadow: hexToRgb(state.theme.shadow),
+          grain: state.theme.grain,
+          contrast: state.theme.contrast,
+        };
+      }
       const sceneJson = JSON.stringify({
         version: 1,
         seed: state.seed,
         context: { version: 1, profile: "fluid", parameters: state.params },
-        composition: {
-          background: state.background,
-          motif: state.motif,
-          optics: state.optics,
-          instrument: state.instrument,
-          motifCount: state.motifCount,
-        },
+        composition: comp,
       }, null, 2);
       navigator.clipboard?.writeText(sceneJson).then(() => {
         const prev = copyBtn.textContent;
@@ -245,6 +293,11 @@ export function mountSensePlayground(root) {
   }
 
   function onInput(e) {
+    const colorInput = e.target.closest("[data-pg-theme-color]");
+    if (colorInput && root.contains(colorInput)) {
+      state.theme[colorInput.dataset.pgThemeColor] = colorInput.value;
+      return;
+    }
     const input = e.target.closest("[data-pg-param]");
     if (!input || !root.contains(input)) return;
     const key = input.dataset.pgParam;
@@ -293,6 +346,26 @@ export function mountSensePlayground(root) {
       Math.max(0, VISUAL_OPTICS_IDS.indexOf(state.optics)),
       state.motifCount,
     );
+    if (u.thSurface) {
+      if (state.themeEnabled) {
+        const s = hexToRgb(state.theme.surface);
+        const pr = hexToRgb(state.theme.primary);
+        const sc = hexToRgb(state.theme.secondary);
+        const hi = hexToRgb(state.theme.highlight);
+        const sh = hexToRgb(state.theme.shadow);
+        gl.uniform4f(u.thSurface, s[0], s[1], s[2], 1.0);
+        gl.uniform4f(u.thPrimary, pr[0], pr[1], pr[2], state.theme.grain);
+        gl.uniform4f(u.thSecondary, sc[0], sc[1], sc[2], state.theme.contrast);
+        gl.uniform4f(u.thHighlight, hi[0], hi[1], hi[2], 0.0);
+        gl.uniform4f(u.thShadow, sh[0], sh[1], sh[2], 0.0);
+      } else {
+        gl.uniform4f(u.thSurface, 0, 0, 0, 0);
+        gl.uniform4f(u.thPrimary, 0, 0, 0, 0.35);
+        gl.uniform4f(u.thSecondary, 0, 0, 0, 0.55);
+        gl.uniform4f(u.thHighlight, 0, 0, 0, 0);
+        gl.uniform4f(u.thShadow, 0, 0, 0, 0);
+      }
+    }
 
     gl.bindVertexArray(vao);
     gl.drawArrays(gl.TRIANGLES, 0, 6);

@@ -1,0 +1,230 @@
+<!-- lead: Пошаговое руководство по созданию, валидации и применению кастомных тем VisualThemeV1 в WebGL2, CSS-фоллбэке и SceneV1. -->
+<p>Начиная с <strong>v0.3.3</strong>, Edinstvo Sense поддерживает декларативные кастомные цветовые темы через контракт <code>VisualThemeV1</code>. Любой фон, скульптурный мотив и CSS-фоллбэк перекрашиваются на лету за один кадр без перекомпиляции шейдера — через 5 цветовых ролей, плёночное зерно и контраст световых кромок, без произвольного GLSL или CSS.</p>
+
+<h2 data-since="0.3.3">1. Создание кастомной темы (<code>createVisualTheme</code>)</h2>
+<p>Вызовите <code>createVisualTheme()</code> из <code>@edinstvo/sense</code> (или <code>@edinstvo/sense/scenes</code>). Цвета можно передавать как в hex-формате (<code>#RGB</code> / <code>#RRGGBB</code>), так и нормализованными sRGB-кортежами <code>[r, g, b]</code> в диапазоне <code>[0, 1]</code>. Метод возвращает глубоко замороженный и строго провалидированный <code>Result&lt;VisualThemeV1, InvalidInput&gt;</code>.</p>
+
+<pre><code class="language-ts">import { createVisualTheme } from "@edinstvo/sense";
+
+const res = createVisualTheme({
+  name: "Terracotta Gold",   // опционально (1..48 символов, без управляющих)
+  surface: "#180F0C",        // основной фон / бумага / атмосфера холста
+  primary: "#E05A2B",        // главный пигмент лепестков, гребней и волн
+  secondary: "#F2B650",      // второй цвет градиентного перелива и ореола
+  highlight: "#FFF6E5",      // светящиеся кромки, прожилки и ядро света
+  shadow: "#090403",         // глубокие стыки лепестков, тени и глубина
+  grain: 0.45,               // опционально (0..1, по умолчанию 0.35): плёночное зерно
+  contrast: 0.72,            // опционально (0..1, по умолчанию 0.55): яркость кромок
+});
+
+if (!res.ok) {
+  console.error("Невалидная тема:", res.error); // { code: "invalid-input", path, reason }
+} else {
+  const theme = res.value; // замороженный VisualThemeV1 с кортежами [r, g, b]
+}</code></pre>
+
+<h2 data-since="0.3.3">2. Анатомия темы и маппинг в WebGL2-шейдер</h2>
+<p>В доверенном GLSL ES 3.00 шейдере (<code>sense.graphics.foundation.v1</code>) кастомная тема передаётся через <strong>5 <code>vec4</code> uniform-переменных</strong> с нулевой стоимостью переключения:</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Поле</th>
+      <th>Формат входа</th>
+      <th>WebGL2 uniform</th>
+      <th>За что отвечает в фонах и мотивах</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>surface</code></td>
+      <td><code>#RRGGBB</code> или <code>[r,g,b]</code></td>
+      <td><code>u_themeSurface.rgb</code> (<code>.w = active</code>)</td>
+      <td>Базовый цвет холста/неба/бумаги и <code>gl.clearColor</code></td>
+    </tr>
+    <tr>
+      <td><code>primary</code></td>
+      <td><code>#RRGGBB</code> или <code>[r,g,b]</code></td>
+      <td><code>u_themePrimary.rgb</code> (<code>.w = grain</code>)</td>
+      <td>Основной цвет тела лепестков, гребней, полос океана и шёлковых складок</td>
+    </tr>
+    <tr>
+      <td><code>secondary</code></td>
+      <td><code>#RRGGBB</code> или <code>[r,g,b]</code></td>
+      <td><code>u_themeSecondary.rgb</code> (<code>.w = contrast</code>)</td>
+      <td>Второй цвет многоступенчатого градиента и внешнего ореола</td>
+    </tr>
+    <tr>
+      <td><code>highlight</code></td>
+      <td><code>#RRGGBB</code> или <code>[r,g,b]</code></td>
+      <td><code>u_themeHighlight.rgb</code></td>
+      <td>Светящиеся верхние кромки, тонкие прожилки, ядро веера и оптические блики</td>
+    </tr>
+    <tr>
+      <td><code>shadow</code></td>
+      <td><code>#RRGGBB</code> или <code>[r,g,b]</code></td>
+      <td><code>u_themeShadow.rgb</code></td>
+      <td>Бархатный глубокий фон, чёткие теневые швы и глубина виньетки</td>
+    </tr>
+    <tr>
+      <td><code>grain</code></td>
+      <td><code>0..1</code> (по умолчанию <code>0.35</code>)</td>
+      <td><code>u_themePrimary.w</code></td>
+      <td>Интенсивность процедурного плёночного зерна (<code>0.004..0.040</code>)</td>
+    </tr>
+    <tr>
+      <td><code>contrast</code></td>
+      <td><code>0..1</code> (по умолчанию <code>0.55</code>)</td>
+      <td><code>u_themeSecondary.w</code></td>
+      <td>Усиление светящихся кромок и оптических стыков (<code>0.65×..1.35×</code>)</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>При отсутствии WebGL2 аварийный <code>createCssFallbackBackend</code> автоматически строит CSS <code>radial-gradient</code> из <code>highlight → primary → secondary → surface</code>.</p>
+
+<h2 data-since="0.3.3">3. Три способа применения темы</h2>
+
+<h3>А. Переключение на лету без перекомпиляции (<code>setTheme</code>)</h3>
+<pre><code class="language-ts">import { createGraphicsBackend, createVisualTheme } from "@edinstvo/sense";
+
+const graphics = createGraphicsBackend({ gl, width: 1280, height: 720 });
+const theme = createVisualTheme({
+  name: "Emerald Velvet",
+  surface: "#0B1D1A",
+  primary: "#1FA67A",
+  secondary: "#6BE5B8",
+  highlight: "#F4FFF8",
+  shadow: "#040C0B",
+  grain: 0.40,
+  contrast: 0.70,
+}).value;
+
+// Мгновенно применяется на следующем кадре (0 перекомпиляций шейдера)
+graphics.setTheme(theme);
+
+// Сброс обратно к встроенной авторской палитре
+graphics.setTheme(null);</code></pre>
+
+<h3>Б. Задание темы при инициализации <code>createGraphicsBackend</code></h3>
+<pre><code class="language-ts">const graphics = createGraphicsBackend({
+  gl,
+  width: 960,
+  height: 540,
+  composition: {
+    background: "silk-veil",
+    motif: "pastel-smoke",
+    optics: "paper-grain",
+    motifCount: 1,
+    theme,
+  },
+});</code></pre>
+
+<h3>В. Декларативное сохранение в <code>SceneV1</code> JSON</h3>
+<p>Передайте провалидированную <code>VisualThemeV1</code> в <code>scene.composition.theme</code>. Функции <code>exportScene()</code> и <code>importScene()</code> канонически сохраняют и восстанавливают тему внутри лимита сцены 16 КБ.</p>
+<pre><code class="language-ts">import { exportScene, importScene } from "@edinstvo/sense";
+
+const exported = exportScene({
+  version: 1,
+  seed: 42,
+  context: { version: 1, profile: "fluid", parameters },
+  composition: {
+    background: "deep-bloom",
+    motif: "botanical-bloom",
+    optics: "paper-grain",
+    instrument: "felt-piano",
+    motifCount: 2,
+    theme,
+  },
+});
+
+if (exported.ok) {
+  const restored = importScene(exported.value); // тема провалидирована и заморожена
+}</code></pre>
+
+<h2 data-since="0.3.3">4. Создание своей визуальной стилистики (Уровень 2: <code>defineVisualStyle</code>)</h2>
+<p>Помимо перекрашивания встроенного градиентного стиля через <code>VisualThemeV1</code>, разработчик может написать <strong>собственную визуальную стилистику рендера</strong> (например, жидкое стекло, каустику, геометрические поля или акварель) через <code>defineVisualStyle()</code>. Движок автоматически подключит ваш GLSL ES 3.00 шейдер к общему таймеру, всем 11 семантическим параметрам, синхронизации с <code>AudioWorklet</code>, адаптивному 60/30 FPS, <code>setViewport()</code>, <code>setTheme()</code> и восстановлению после <code>WEBGL_lose_context</code>.</p>
+
+<h3>Шаг 1 — Напишите фрагментный шейдер GLSL ES 3.00</h3>
+<p>Шейдер получает <code>in vec2 v_uv</code> (нормализованные координаты <code>[0, 1]</code> от встроенного <code>FOUNDATION_VERTEX_GLSL</code>) и любое подмножество из <strong>13 стандартных uniform-переменных Sense</strong>:</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Uniform</th>
+      <th>Тип GLSL</th>
+      <th>Назначение</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td><code>u_time</code></td><td><code>float</code></td><td>Синхронизированное время сессии в секундах (общее с AudioWorklet)</td></tr>
+    <tr><td><code>u_seed</code></td><td><code>float</code></td><td>Детерминированный 32-битный seed сцены</td></tr>
+    <tr><td><code>u_complexity</code></td><td><code>float</code></td><td>Уровень качества GPU: <code>2.0</code> (high), <code>1.0</code> (medium), <code>0.0</code> (low)</td></tr>
+    <tr><td><code>u_resolution</code></td><td><code>vec2</code></td><td>Размер буфера в физических пикселях (обновляется через <code>setViewport</code>)</td></tr>
+    <tr><td><code>u_sem0</code></td><td><code>vec4</code></td><td><code>(energy, valence, tension, warmth)</code> в <code>[0, 1]</code></td></tr>
+    <tr><td><code>u_sem1</code></td><td><code>vec4</code></td><td><code>(depth, density, organic, motion)</code> в <code>[0, 1]</code></td></tr>
+    <tr><td><code>u_sem2</code></td><td><code>vec4</code></td><td><code>(complexity, rhythm, variation, 0.0)</code> в <code>[0, 1]</code></td></tr>
+    <tr><td><code>u_layers</code></td><td><code>vec4</code></td><td><code>(backgroundId, motifId, opticsId, motifCount)</code></td></tr>
+    <tr><td><code>u_themeSurface</code>..<code>u_themeShadow</code></td><td><code>vec4 × 5</code></td><td>Опциональные цвета <code>VisualThemeV1</code> (<code>u_themeSurface.w == 1.0</code>, когда тема активна)</td></tr>
+  </tbody>
+</table>
+
+<h3>Шаг 2 — Зарегистрируйте через <code>defineVisualStyle()</code> и подключите в <code>createGraphicsBackend()</code></h3>
+<pre><code class="language-ts">import {
+  createGraphicsBackend,
+  defineVisualStyle,
+  FOUNDATION_SHADER_ID,
+} from "@edinstvo/sense";
+
+const liquidHorizon = defineVisualStyle({
+  id: "studio.style.liquid-horizon.v1", // 3..64 символа: [a-z0-9._-]
+  fragment: `#version 300 es
+precision highp float;
+in vec2 v_uv;
+out vec4 outColor;
+
+uniform float u_time;
+uniform vec2 u_resolution;
+uniform vec4 u_sem0; // energy, valence, tension, warmth
+uniform vec4 u_sem1; // depth, density, organic, motion
+uniform vec4 u_themeSurface;
+uniform vec4 u_themePrimary;
+uniform vec4 u_themeHighlight;
+
+void main() {
+  float aspect = u_resolution.x / max(1.0, u_resolution.y);
+  vec2 uv = (v_uv - 0.5) * vec2(aspect, 1.0);
+  float wave = sin(uv.x * 3.0 + u_time * (0.4 + u_sem1.w)) * 0.12;
+  float band = exp(-pow((uv.y - wave) / (0.04 + 0.06 * u_sem0.x), 2.0));
+
+  float themed = step(0.5, u_themeSurface.w);
+  vec3 bg = mix(vec3(0.05, 0.08, 0.18), u_themeSurface.rgb, themed);
+  vec3 accent = mix(vec3(0.25, 0.68, 0.95), u_themePrimary.rgb, themed);
+  vec3 rim = mix(vec3(0.98, 0.99, 1.0), u_themeHighlight.rgb, themed);
+
+  vec3 col = mix(bg, accent, smoothstep(0.6, -0.4, uv.y));
+  col = mix(col, rim, band * 0.85);
+  outColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+}
+`,
+});
+
+if (!liquidHorizon.ok) throw new Error(liquidHorizon.error.code);
+
+const graphics = createGraphicsBackend({
+  gl,
+  width: 1280,
+  height: 720,
+  styles: [liquidHorizon.value], // добавляется рядом с FOUNDATION_SHADER_ID
+});
+
+// Переключение между своей стилистикой и встроенной на лету:
+graphics.setStyle("studio.style.liquid-horizon.v1");
+graphics.setStyle(FOUNDATION_SHADER_ID);</code></pre>
+
+<h2 data-since="0.3.3">5. Инварианты безопасности и валидации</h2>
+<ul>
+  <li><strong>Белый список задаёт только приложение:</strong> кастомные GLSL-стилистики регистрируются исключительно кодом приложения через <code>createGraphicsBackend({ styles })</code> (или <code>createStyleCatalog()</code>). Внешние JSON-сцены никогда не могут передать исходник шейдера.</li>
+  <li><strong>Жёсткие лимиты размера и формата:</strong> <code>defineVisualStyle()</code> требует <code>#version 300 es</code>, соблюдения лимита 32 КБ (<code>GRAPHICS_LIMITS.maxShaderSourceBytes</code>), безопасного <code>id</code> и не более <code>GRAPHICS_LIMITS.maxShaders</code> (16) программ в каталоге.</li>
+  <li><strong>Никаких инъекций в темах:</strong> <code>VisualThemeV1</code> хранит только конечные числа в <code>[0, 1]</code>; <code>validateVisualTheme()</code> отклоняет геттеры, прокси, prototype pollution, <code>NaN</code>/<code>Infinity</code> и лишние поля.</li>
+</ul>

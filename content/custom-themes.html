@@ -1,0 +1,229 @@
+<p>Starting in <strong>v0.3.3</strong>, Edinstvo Sense supports declarative, zero-shader-recompile custom color themes via <code>VisualThemeV1</code>. You can recolor every WebGL2 background, sculpted motif, and CSS fallback in real time using 5 semantic color roles plus film grain and edge contrast — with zero arbitrary GLSL or CSS injection.</p>
+
+<h2 data-since="0.3.3">1. Creating a custom theme (<code>createVisualTheme</code>)</h2>
+<p>Call <code>createVisualTheme()</code> from <code>@edinstvo/sense</code> (or <code>@edinstvo/sense/scenes</code>). Colors may be passed either as hex strings (<code>#RGB</code> / <code>#RRGGBB</code>) or normalized sRGB tuples <code>[r, g, b]</code> in <code>[0, 1]</code>. The function returns a deeply frozen, strictly validated <code>Result&lt;VisualThemeV1, InvalidInput&gt;</code>.</p>
+
+<pre><code class="language-ts">import { createVisualTheme } from "@edinstvo/sense";
+
+const res = createVisualTheme({
+  name: "Terracotta Gold",   // optional (1..48 chars, no control characters)
+  surface: "#180F0C",        // canvas base / background / atmosphere
+  primary: "#E05A2B",        // main petal / ridge / wave pigment
+  secondary: "#F2B650",      // secondary gradient transition &amp; highlight rolloff
+  highlight: "#FFF6E5",      // glowing top rims, petal core &amp; optical sheen
+  shadow: "#090403",         // deep creases, petal seams &amp; depth falloff
+  grain: 0.45,               // optional (0..1, default 0.35): film grain intensity
+  contrast: 0.72,            // optional (0..1, default 0.55): glowing rim strength
+});
+
+if (!res.ok) {
+  console.error("Invalid theme:", res.error); // { code: "invalid-input", path, reason }
+} else {
+  const theme = res.value; // frozen VisualThemeV1 with normalized [r, g, b] tuples
+}</code></pre>
+
+<h2 data-since="0.3.3">2. Theme anatomy &amp; GPU uniform mapping</h2>
+<p>Inside the trusted GLSL ES 3.00 shader (<code>sense.graphics.foundation.v1</code>), a custom theme is uploaded via <strong>5 <code>vec4</code> uniforms</strong> with zero shader recompilation and zero extra WebGL calls:</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Field</th>
+      <th>Input format</th>
+      <th>WebGL2 uniform</th>
+      <th>Visual role across all backgrounds &amp; motifs</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>surface</code></td>
+      <td><code>#RRGGBB</code> or <code>[r,g,b]</code></td>
+      <td><code>u_themeSurface.rgb</code> (<code>.w = active</code>)</td>
+      <td>Base paper/sky/canvas backdrop &amp; <code>gl.clearColor</code></td>
+    </tr>
+    <tr>
+      <td><code>primary</code></td>
+      <td><code>#RRGGBB</code> or <code>[r,g,b]</code></td>
+      <td><code>u_themePrimary.rgb</code> (<code>.w = grain</code>)</td>
+      <td>Dominant body color of petals, ridges, ocean bands &amp; silk folds</td>
+    </tr>
+    <tr>
+      <td><code>secondary</code></td>
+      <td><code>#RRGGBB</code> or <code>[r,g,b]</code></td>
+      <td><code>u_themeSecondary.rgb</code> (<code>.w = contrast</code>)</td>
+      <td>Secondary gradient stop, sky tint &amp; outer petal halo</td>
+    </tr>
+    <tr>
+      <td><code>highlight</code></td>
+      <td><code>#RRGGBB</code> or <code>[r,g,b]</code></td>
+      <td><code>u_themeHighlight.rgb</code></td>
+      <td>Luminous top rims, fine parallel veins, fan core &amp; caustic light</td>
+    </tr>
+    <tr>
+      <td><code>shadow</code></td>
+      <td><code>#RRGGBB</code> or <code>[r,g,b]</code></td>
+      <td><code>u_themeShadow.rgb</code></td>
+      <td>Deep velvet backdrop, petal creases &amp; outer vignette depth</td>
+    </tr>
+    <tr>
+      <td><code>grain</code></td>
+      <td><code>0..1</code> (default <code>0.35</code>)</td>
+      <td><code>u_themePrimary.w</code></td>
+      <td>Procedural film grain amplitude (<code>0.004..0.040</code>)</td>
+    </tr>
+    <tr>
+      <td><code>contrast</code></td>
+      <td><code>0..1</code> (default <code>0.55</code>)</td>
+      <td><code>u_themeSecondary.w</code></td>
+      <td>Edge &amp; rim glow multiplier (<code>0.65×..1.35×</code>)</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>When WebGL2 is unavailable, <code>createCssFallbackBackend</code> automatically maps <code>highlight → primary → secondary → surface</code> into a responsive CSS radial gradient.</p>
+
+<h2 data-since="0.3.3">3. Three ways to apply a theme</h2>
+
+<h3>A. Live switching without shader recompile (<code>setTheme</code>)</h3>
+<pre><code class="language-ts">import { createGraphicsBackend, createVisualTheme } from "@edinstvo/sense";
+
+const graphics = createGraphicsBackend({ gl, width: 1280, height: 720 });
+const theme = createVisualTheme({
+  name: "Emerald Velvet",
+  surface: "#0B1D1A",
+  primary: "#1FA67A",
+  secondary: "#6BE5B8",
+  highlight: "#F4FFF8",
+  shadow: "#040C0B",
+  grain: 0.40,
+  contrast: 0.70,
+}).value;
+
+// Apply immediately on the next animation frame (0 shader recompiles)
+graphics.setTheme(theme);
+
+// Reset back to the built-in author palette
+graphics.setTheme(null);</code></pre>
+
+<h3>B. Initial configuration in <code>createGraphicsBackend</code></h3>
+<pre><code class="language-ts">const graphics = createGraphicsBackend({
+  gl,
+  width: 960,
+  height: 540,
+  composition: {
+    background: "silk-veil",
+    motif: "pastel-smoke",
+    optics: "paper-grain",
+    motifCount: 1,
+    theme,
+  },
+});</code></pre>
+
+<h3>C. Declarative persistence in <code>SceneV1</code> JSON</h3>
+<p>Attach a validated <code>VisualThemeV1</code> to <code>scene.composition.theme</code>. Both <code>exportScene()</code> and <code>importScene()</code> preserve the theme canonically inside the 16 KB scene budget.</p>
+<pre><code class="language-ts">import { exportScene, importScene } from "@edinstvo/sense";
+
+const exported = exportScene({
+  version: 1,
+  seed: 42,
+  context: { version: 1, profile: "fluid", parameters },
+  composition: {
+    background: "deep-bloom",
+    motif: "botanical-bloom",
+    optics: "paper-grain",
+    instrument: "felt-piano",
+    motifCount: 2,
+    theme,
+  },
+});
+
+if (exported.ok) {
+  const restored = importScene(exported.value); // theme is validated &amp; frozen
+}</code></pre>
+
+<h2 data-since="0.3.3">4. Creating your own Visual Style (Level 2: <code>defineVisualStyle</code>)</h2>
+<p>Beyond recoloring the built-in sculpted-gradient style with <code>VisualThemeV1</code>, developers can author completely custom WebGL2 visual styles (e.g., liquid glass, caustic ribbons, geometric fields, ink wash) using <code>defineVisualStyle()</code>. Edinstvo Sense automatically wires your GLSL ES 3.00 fragment shader to the engine clock, all 11 semantic parameters, audio synchronization, adaptive 60/30 FPS scaling, <code>setViewport()</code>, <code>setTheme()</code>, and <code>WEBGL_lose_context</code> recovery.</p>
+
+<h3>Step 1 — Write a GLSL ES 3.00 fragment shader</h3>
+<p>Your shader receives <code>in vec2 v_uv</code> (normalized <code>[0, 1]</code> quad coordinates from <code>FOUNDATION_VERTEX_GLSL</code>) and any subset of the <strong>13 standard Sense uniforms</strong>:</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Uniform</th>
+      <th>GLSL type</th>
+      <th>Meaning</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td><code>u_time</code></td><td><code>float</code></td><td>Synchronized session time in seconds (shared with AudioWorklet)</td></tr>
+    <tr><td><code>u_seed</code></td><td><code>float</code></td><td>Deterministic 32-bit scene seed</td></tr>
+    <tr><td><code>u_complexity</code></td><td><code>float</code></td><td>Adaptive GPU quality tier: <code>2.0</code> (high), <code>1.0</code> (medium), <code>0.0</code> (low)</td></tr>
+    <tr><td><code>u_resolution</code></td><td><code>vec2</code></td><td>Render buffer size in physical pixels (updated by <code>setViewport</code>)</td></tr>
+    <tr><td><code>u_sem0</code></td><td><code>vec4</code></td><td><code>(energy, valence, tension, warmth)</code> in <code>[0, 1]</code></td></tr>
+    <tr><td><code>u_sem1</code></td><td><code>vec4</code></td><td><code>(depth, density, organic, motion)</code> in <code>[0, 1]</code></td></tr>
+    <tr><td><code>u_sem2</code></td><td><code>vec4</code></td><td><code>(complexity, rhythm, variation, 0.0)</code> in <code>[0, 1]</code></td></tr>
+    <tr><td><code>u_layers</code></td><td><code>vec4</code></td><td><code>(backgroundId, motifId, opticsId, motifCount)</code></td></tr>
+    <tr><td><code>u_themeSurface</code>..<code>u_themeShadow</code></td><td><code>vec4 × 5</code></td><td>Optional <code>VisualThemeV1</code> colors (<code>u_themeSurface.w == 1.0</code> when active)</td></tr>
+  </tbody>
+</table>
+
+<h3>Step 2 — Register with <code>defineVisualStyle()</code> and mount in <code>createGraphicsBackend()</code></h3>
+<pre><code class="language-ts">import {
+  createGraphicsBackend,
+  defineVisualStyle,
+  FOUNDATION_SHADER_ID,
+} from "@edinstvo/sense";
+
+const liquidHorizon = defineVisualStyle({
+  id: "studio.style.liquid-horizon.v1", // 3..64 chars: [a-z0-9._-]
+  fragment: `#version 300 es
+precision highp float;
+in vec2 v_uv;
+out vec4 outColor;
+
+uniform float u_time;
+uniform vec2 u_resolution;
+uniform vec4 u_sem0; // energy, valence, tension, warmth
+uniform vec4 u_sem1; // depth, density, organic, motion
+uniform vec4 u_themeSurface;
+uniform vec4 u_themePrimary;
+uniform vec4 u_themeHighlight;
+
+void main() {
+  float aspect = u_resolution.x / max(1.0, u_resolution.y);
+  vec2 uv = (v_uv - 0.5) * vec2(aspect, 1.0);
+  float wave = sin(uv.x * 3.0 + u_time * (0.4 + u_sem1.w)) * 0.12;
+  float band = exp(-pow((uv.y - wave) / (0.04 + 0.06 * u_sem0.x), 2.0));
+
+  float themed = step(0.5, u_themeSurface.w);
+  vec3 bg = mix(vec3(0.05, 0.08, 0.18), u_themeSurface.rgb, themed);
+  vec3 accent = mix(vec3(0.25, 0.68, 0.95), u_themePrimary.rgb, themed);
+  vec3 rim = mix(vec3(0.98, 0.99, 1.0), u_themeHighlight.rgb, themed);
+
+  vec3 col = mix(bg, accent, smoothstep(0.6, -0.4, uv.y));
+  col = mix(col, rim, band * 0.85);
+  outColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+}
+`,
+});
+
+if (!liquidHorizon.ok) throw new Error(liquidHorizon.error.code);
+
+const graphics = createGraphicsBackend({
+  gl,
+  width: 1280,
+  height: 720,
+  styles: [liquidHorizon.value], // registers alongside FOUNDATION_SHADER_ID
+});
+
+// Switch between your custom style and the built-in foundation at runtime:
+graphics.setStyle("studio.style.liquid-horizon.v1");
+graphics.setStyle(FOUNDATION_SHADER_ID);</code></pre>
+
+<h2 data-since="0.3.3">5. Security &amp; validation invariants</h2>
+<ul>
+  <li><strong>Application-owned whitelist:</strong> custom GLSL styles can only be registered by application code via <code>createGraphicsBackend({ styles })</code> (or <code>createStyleCatalog()</code>). Untrusted JSON scenes can never inject shader source code.</li>
+  <li><strong>Strict compile-time &amp; size guards:</strong> <code>defineVisualStyle()</code> enforces <code>#version 300 es</code>, the 32 KB source limit (<code>GRAPHICS_LIMITS.maxShaderSourceBytes</code>), safe style IDs, and <code>GRAPHICS_LIMITS.maxShaders</code> (16).</li>
+  <li><strong>No CSS/GLSL injection in themes:</strong> <code>VisualThemeV1</code> only carries finite numbers in <code>[0, 1]</code>; <code>validateVisualTheme()</code> rejects getters, proxies, prototype pollution keys, <code>NaN</code>/<code>Infinity</code>, and extra fields.</li>
+</ul>

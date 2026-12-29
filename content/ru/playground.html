@@ -1,5 +1,5 @@
-<!-- lead: Интерактивный конструктор Edinstvo Sense v0.3.0 вживую: WebGL2-слои, количество цветков, адаптивный размер области, 5 инструментов со слайд-басом и экспорт SceneV1. -->
-<p>Живой интерактивный конструктор прямо на базе подлинного <strong>@edinstvo/sense@0.3.0</strong>: реальный WebGL2-шейдер и <code>AudioWorklet</code> со слайд-басом и 4-аккордовой прогрессией. Комбинируйте фоны, пастельные мотивы, количество цветков, оптику, инструменты и размер области в реальном времени.</p>
+<!-- lead: Интерактивный конструктор Edinstvo Sense v{{version}} вживую: WebGL2-слои, кастомные темы VisualThemeV1, количество цветков, адаптивный размер области, 5 инструментов со слайд-басом и экспорт SceneV1. -->
+<p>Живой интерактивный конструктор прямо на базе подлинного <strong>@edinstvo/sense@{{version}}</strong>: реальный WebGL2-шейдер и <code>AudioWorklet</code> со слайд-басом и 4-аккордовой прогрессией. Комбинируйте фоны, скульптурные мотивы, кастомные темы (<code>VisualThemeV1</code>), количество цветков, оптику, инструменты и размер области в реальном времени.</p>
 
 <div class="sense-pg" data-sense-playground>
   <div class="sense-pg-top">
@@ -74,6 +74,21 @@
         <button type="button" data-pg-aspect="16:9">16:9 Широкий</button>
         <button type="button" data-pg-aspect="1:1">1:1 Квадрат</button>
         <button type="button" data-pg-aspect="9:16">9:16 Телефон</button>
+      </div>
+    </div>
+
+    <div class="sense-pg-group">
+      <span class="sense-pg-label">Кастомная тема (<code>VisualThemeV1</code>)</span>
+      <div class="sense-pg-pills">
+        <button type="button" data-pg-theme-toggle="off" aria-pressed="true">Авторская</button>
+        <button type="button" data-pg-theme-toggle="on" aria-pressed="false">Своя тема</button>
+      </div>
+      <div class="sense-pg-pills" data-pg-theme-colors hidden style="margin-top:8px;gap:10px;align-items:center;">
+        <label style="display:inline-flex;align-items:center;gap:4px;font-size:12px;"><input type="color" value="#180F0C" data-pg-theme-color="surface">surface</label>
+        <label style="display:inline-flex;align-items:center;gap:4px;font-size:12px;"><input type="color" value="#E05A2B" data-pg-theme-color="primary">primary</label>
+        <label style="display:inline-flex;align-items:center;gap:4px;font-size:12px;"><input type="color" value="#F2B650" data-pg-theme-color="secondary">secondary</label>
+        <label style="display:inline-flex;align-items:center;gap:4px;font-size:12px;"><input type="color" value="#FFF6E5" data-pg-theme-color="highlight">highlight</label>
+        <label style="display:inline-flex;align-items:center;gap:4px;font-size:12px;"><input type="color" value="#090403" data-pg-theme-color="shadow">shadow</label>
       </div>
     </div>
   </div>
