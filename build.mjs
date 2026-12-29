@@ -251,6 +251,7 @@ function renderDocsPage(page, index, language) {
     <div class="toc-links">
       <p class="toc-title">${ui("Links", language)}</p>
       <a href="${github}" target="_blank" rel="noopener">GitHub ↗</a>
+      <a href="https://www.npmjs.com/package/@edinstvo/sense" target="_blank" rel="noopener">npm ↗</a>
       <a href="${github}/releases/tag/v${version}" target="_blank" rel="noopener">Release v${version} ↗</a>
       <a href="${base}/llms.txt">llms.txt</a>
       <a href="${base}/llms-full.txt">llms-full.txt</a>
@@ -294,7 +295,7 @@ function renderLanding(language) {
   const description = isRu
     ? "Независимый клиентский аудиовизуальный движок Edinstvo Sense: 7 TypeScript-пакетов, WebGL2-шейдеры шёлка, 11 семантических параметров, 64/32-битный SessionGate и строгий публичный SDK."
     : "Client-side audiovisual engine with 7 TypeScript packages: WebGL2 silk shaders, 11 semantic parameters, 64/32-bit atomic SessionGate, SceneV1 format and a strict public SDK.";
-  const installCmd = "gh repo clone EdinstvoAI/sense";
+  const installCmd = "npm i @edinstvo/sense";
 
   const headline = isRu
     ? `Аудиовизуальный движок на WebGL, без фреймворков.`
